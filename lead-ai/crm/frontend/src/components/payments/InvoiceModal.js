@@ -197,7 +197,7 @@ export default function InvoiceModal({ target, onClose, onDone }) {
                   </>) }]} />
                 {!target.email && <Alert type="error" showIcon style={{ marginBottom: 12 }} message="This doctor has no email address in the CRM. Add it first." />}
                 <Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 10 }}>
-                  Number on sending: {s ? s.example : '…'} (fixed once issued). It goes to {target.email || '—'} from your connected mailbox, with the PDF attached.
+                  Number on sending: the next one for the invoice date (preview shows it), fixed once issued. It goes to {target.email || '—'} from your connected mailbox, with the PDF attached.
                 </Text>
                 <Popconfirm title="Issue and email this invoice?" description="Its number is fixed once issued."
                   okText="Send invoice" onConfirm={() => form.submit()} disabled={!target.email}>

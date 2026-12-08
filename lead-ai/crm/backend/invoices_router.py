@@ -1,8 +1,11 @@
 """
 Payment receipts / invoices - `/api/invoices/*`. Super Admin only (enforced here, not just hidden in the page).
 
-  GET  /settings            invoice number prefix and the next running number
-  PUT  /settings            change them
+  GET  /settings            invoice number prefix (MFA-VS) and the number today's next invoice would get
+  PUT  /settings            change the prefix
+
+Numbers: <prefix>-<year>-<MMDD of the invoice date>/<n>, where n counts the invoices of that date (1, 2, 3 ...)
+and starts again at 1 on every new date. Cancelled invoices keep their number, so a number is never reused.
   GET  /pending             payments received from enrolled doctors that have no invoice yet
   GET  /register            invoices issued (newest first), optionally for one month
   GET  /lead/{lead_id}      one doctor's received payments, each with its invoice (if any) and the default values
@@ -60,7 +63,6 @@ class SendBody(InvoiceInput):
 
 class SettingsBody(BaseModel):
     prefix: str = Field(min_length=1, max_length=20)
-    next_seq: int = Field(ge=1, le=10_000_000)
 
 
 class CancelBody(BaseModel):
@@ -76,6 +78,13 @@ def _settings() -> dict:
         logger.warning("invoice_settings unavailable: {}", e)
         raise HTTPException(status_code=503, detail=NOT_READY)
     return rows[0] if rows else {"prefix": "MFA-VS", "next_seq": 12}
+
+
+def _next_seq(invoice_date: date) -> int:
+    """How many invoices already carry this invoice date (cancelled ones included), plus one."""
+    rows = (_db().table("invoices").select("seq").eq("invoice_date", invoice_date.isoformat())
+            .order("seq", desc=True).limit(1).execute().data or [])
+    return int(rows[0]["seq"]) + 1 if rows else 1
 
 
 def _lead(lead_id: str) -> dict:
@@ -161,8 +170,9 @@ def _public(row: dict) -> dict:
 @router.get("/settings")
 def get_settings(user: dict = Depends(ADMIN)):
     s = _settings()
-    return {"prefix": s["prefix"], "next_seq": s["next_seq"],
-            "example": iv.invoice_number(s["prefix"], _today(), s["next_seq"]),
+    today_next = _next_seq(_today())
+    return {"prefix": s["prefix"], "next_today": today_next,
+            "example": iv.invoice_number(s["prefix"], _today(), today_next),
             "currencies": iv.CURRENCIES, "payment_modes": iv.PAYMENT_MODES}
 
 
@@ -172,11 +182,7 @@ def put_settings(body: SettingsBody, user: dict = Depends(ADMIN)):
     if not iv.PREFIX_RE.match(prefix):
         raise HTTPException(status_code=422, detail="Use letters, numbers and dashes only, for example MFA-VS")
     _settings()
-    used = _db().table("invoices").select("seq").order("seq", desc=True).limit(1).execute().data or []
-    if used and body.next_seq <= int(used[0]["seq"]):
-        raise HTTPException(status_code=422, detail=f"Invoice number {used[0]['seq']} is already used. The next number must be higher.")
-    _db().table("invoice_settings").update({"prefix": prefix, "next_seq": body.next_seq,
-                                            "updated_at": datetime.now(timezone.utc).isoformat()}).eq("id", 1).execute()
+    _db().table("invoice_settings").update({"prefix": prefix, "updated_at": datetime.now(timezone.utc).isoformat()}).eq("id", 1).execute()
     return get_settings(user)
 
 
@@ -250,7 +256,8 @@ def preview(body: InvoiceInput, user: dict = Depends(ADMIN)):
     values = _values(body, lead, payment)
     s = _settings()
     existing = _issued(lead["id"]).get(body.payment_key)
-    number = existing["invoice_no"] if existing else f"{iv.invoice_number(s['prefix'], values['invoice_date'], s['next_seq'])} (preview)"
+    number = (existing["invoice_no"] if existing
+              else f"{iv.invoice_number(s['prefix'], values['invoice_date'], _next_seq(values['invoice_date']))} (preview)")
     pdf = _pdf_of(existing) if existing else iv.render_pdf({**values, "invoice_no": number})
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": "inline; filename=preview.pdf"})
 
@@ -271,28 +278,36 @@ def send(body: SendBody, user: dict = Depends(ADMIN)):
         return {"invoice": _public({**existing, "sent_to": result["to"]}), "resent": True}
 
     values = _values(body, lead, payment)
-    seq = _db().rpc("next_invoice_seq", {}).execute().data
-    if not isinstance(seq, int):
-        raise HTTPException(status_code=503, detail="Could not get the next invoice number. Please try again.")
     prefix = _settings()["prefix"]
-    invoice_no = iv.invoice_number(prefix, values["invoice_date"], seq)
-    pdf = iv.render_pdf({**values, "invoice_no": invoice_no})
-    path = f"invoices/{values['invoice_date'].year}/{re.sub(r'[^A-Za-z0-9-]+', '_', invoice_no)}.pdf"
+    saved = None
+    for _attempt in range(6):          # two people issuing on the same date at once: the loser takes the next number
+        seq = _next_seq(values["invoice_date"])
+        invoice_no = iv.invoice_number(prefix, values["invoice_date"], seq)
+        row = {**values, "invoice_no": invoice_no, "seq": seq, "lead_id": lead["id"], "lead_ref": lead["lead_id"],
+               "payment_key": body.payment_key, "status": "issued",
+               "payment_date": values["payment_date"].isoformat(), "invoice_date": values["invoice_date"].isoformat(),
+               "created_by": user.get("full_name") or user.get("email")}
+        try:
+            saved = _db().table("invoices").insert(row).execute().data[0]
+            break
+        except Exception as e:  # noqa: BLE001
+            text = str(e)
+            if "uq_invoices_payment" in text:
+                raise HTTPException(status_code=409, detail="An invoice for this payment was just issued by someone else. Refresh the page.")
+            if "invoice_no" in text or "invoices_invoice_no_key" in text:
+                continue
+            raise
+    if saved is None:
+        raise HTTPException(status_code=503, detail="Could not get a free invoice number just now. Please try again.")
+
+    pdf = iv.render_pdf({**values, "invoice_no": saved["invoice_no"]})
+    path = f"invoices/{values['invoice_date'].year}/{re.sub(r'[^A-Za-z0-9-]+', '_', saved['invoice_no'])}.pdf"
     try:
         _db().storage.from_(BUCKET).upload(path, pdf, {"content-type": "application/pdf"})
-    except Exception as e:  # noqa: BLE001 - the invoice can still be issued; its PDF is rebuilt from the saved values
-        logger.warning("invoice pdf upload failed for {}: {}", invoice_no, e)
-        path = None
-    row = {**values, "invoice_no": invoice_no, "seq": seq, "lead_id": lead["id"], "lead_ref": lead["lead_id"],
-           "payment_key": body.payment_key, "status": "issued", "pdf_path": path,
-           "payment_date": values["payment_date"].isoformat(), "invoice_date": values["invoice_date"].isoformat(),
-           "created_by": user.get("full_name") or user.get("email")}
-    try:
-        saved = _db().table("invoices").insert(row).execute().data[0]
-    except Exception as e:  # noqa: BLE001
-        if "uq_invoices_payment" in str(e) or "duplicate key" in str(e):
-            raise HTTPException(status_code=409, detail="An invoice for this payment was just issued by someone else. Refresh the page.")
-        raise
+        _db().table("invoices").update({"pdf_path": path}).eq("id", saved["id"]).execute()
+        saved["pdf_path"] = path
+    except Exception as e:  # noqa: BLE001 - the invoice stands; its PDF is rebuilt from the saved values when needed
+        logger.warning("invoice pdf upload failed for {}: {}", saved["invoice_no"], e)
     _email(saved, lead, user, body.subject, body.message)
     fresh = _db().table("invoices").select("*").eq("id", saved["id"]).limit(1).execute().data or [saved]
     return {"invoice": _public(fresh[0]), "resent": False}

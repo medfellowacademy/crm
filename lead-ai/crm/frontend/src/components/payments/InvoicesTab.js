@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, Table, Tag, Button, Space, Typography, DatePicker, Segmented, Modal, Form, Input, InputNumber, Alert, Tooltip, message } from 'antd';
+import { Card, Table, Tag, Button, Space, Typography, DatePicker, Segmented, Modal, Form, Input, Alert, Tooltip, message } from 'antd';
 import { FilePdfOutlined, DownloadOutlined, SendOutlined, SettingOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { invoicesAPI } from '../../api/api';
@@ -23,15 +23,11 @@ function SettingsModal({ open, onClose }) {
   return (
     <Modal open={open} onCancel={onClose} title="Invoice numbering" okText="Save" onOk={() => form.submit()} confirmLoading={save.isPending} destroyOnClose>
       {data && (
-        <Form form={form} layout="vertical" initialValues={{ prefix: data.prefix, next_seq: data.next_seq }} onFinish={(v) => save.mutate(v)}>
+        <Form form={form} layout="vertical" initialValues={{ prefix: data.prefix }} onFinish={(v) => save.mutate(v)}>
           <Alert type="info" showIcon style={{ marginBottom: 12 }}
-            message={`Next invoice number: ${data.example}`}
-            description="Format: prefix-year-MMDD(invoice date)/running number. The running number only goes up, so a number is never used twice." />
+            message={`Next invoice today: ${data.example}`}
+            description="Format: prefix-year-MMDD/n, where MMDD is the invoice date and n counts that date's invoices (1, 2, 3 ...). Each new date starts again at 1. A cancelled invoice keeps its number, so a number is never used twice." />
           <Form.Item name="prefix" label="Prefix" rules={[{ required: true }]}><Input placeholder="MFA-VS" /></Form.Item>
-          <Form.Item name="next_seq" label="Next running number" rules={[{ required: true }]}
-            extra="Set this once to continue from the last invoice your team issued by hand.">
-            <InputNumber min={1} style={{ width: '100%' }} />
-          </Form.Item>
         </Form>
       )}
     </Modal>
@@ -101,7 +97,7 @@ export default function InvoicesTab() {
             : <DatePicker picker="month" value={month} onChange={(v) => v && setMonth(v)} allowClear={false} />}
         </Space>
         <Space>
-          {settings.data && <Text type="secondary">Next number: <Text code>{settings.data.example}</Text></Text>}
+          {settings.data && <Text type="secondary">Next today: <Text code>{settings.data.example}</Text></Text>}
           <Button icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)}>Numbering</Button>
         </Space>
       </Space>

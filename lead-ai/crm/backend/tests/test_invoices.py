@@ -88,6 +88,8 @@ class Q:
             if self.name == "invoices" and any(r["lead_id"] == self.payload["lead_id"] and r["payment_key"] == self.payload["payment_key"]
                                                and r["status"] == "issued" for r in t):
                 raise RuntimeError('duplicate key value violates unique constraint "uq_invoices_payment"')
+            if self.name == "invoices" and any(r["invoice_no"] == self.payload["invoice_no"] for r in t):
+                raise RuntimeError('duplicate key value violates unique constraint "invoices_invoice_no_key"')
             row = {"id": len(t) + 1, "sent_count": 0, **self.payload}
             t.append(row)
             return type("R", (), {"data": [row]})()
@@ -112,10 +114,6 @@ class DB:
     def table(self, name):
         return Q(self, name)
 
-    def rpc(self, name, params):
-        s = self.tables["invoice_settings"][0]
-        s["next_seq"] += 1
-        return type("Rpc", (), {"execute": lambda _self: type("R", (), {"data": s["next_seq"] - 1})()})()
 
 
 @pytest.fixture()
@@ -166,16 +164,16 @@ def test_issue_and_send_the_invoice_like_the_sample(api):
     r = api.post_("/api/invoices/send", body())
     assert r.status_code == 200, r.text
     inv = r.json()["invoice"]
-    assert inv["invoice_no"] == "MFA-VS-2026-1203/12" and inv["sent_to"] == "mahasin@x.sa" and inv["sent_count"] == 1
+    assert inv["invoice_no"] == "MFA-VS-2026-1203/1" and inv["sent_to"] == "mahasin@x.sa" and inv["sent_count"] == 1
     assert (inv["description"], inv["currency"], float(inv["amount"]), inv["payment_date"]) == ("2nd Installment Fee", "SAR", 1630.0, "2026-12-01")
     assert inv["received_from"] == "Dr. Mahasin" and float(inv["amount_inr"]) == 40702
     mail = api.sent[0]
     name, ctype, pdf = mail["files"][0]
-    assert ctype == "application/pdf" and name.startswith("Invoice_MFA-VS-2026-1203_12") and pdf.startswith(b"%PDF")
-    assert "1,630 SAR" in mail["body"] and "MFA-VS-2026-1203/12" in mail["subject"]
-    assert "MFA-VS-2026-1203/12" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
-    assert list(api.db.storage.files) == ["invoices/2026/MFA-VS-2026-1203_12.pdf"]
-    assert api.db.tables["invoice_settings"][0]["next_seq"] == 13
+    assert ctype == "application/pdf" and name.startswith("Invoice_MFA-VS-2026-1203_1_") and pdf.startswith(b"%PDF")
+    assert "1,630 SAR" in mail["body"] and "MFA-VS-2026-1203/1" in mail["subject"]
+    assert "MFA-VS-2026-1203/1" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    assert list(api.db.storage.files) == ["invoices/2026/MFA-VS-2026-1203_1.pdf"]
+    assert api.db.tables["invoices"][0]["pdf_path"] == "invoices/2026/MFA-VS-2026-1203_1.pdf"
 
 
 def test_numbers_run_on_and_a_resend_is_the_same_invoice(api):
@@ -185,14 +183,18 @@ def test_numbers_run_on_and_a_resend_is_the_same_invoice(api):
     assert len(api.db.tables["invoices"]) == 1 and len(api.sent) == 2
     assert api.sent[0]["files"][0][2] == api.sent[1]["files"][0][2]                         # the very same PDF
     second = api.post_("/api/invoices/send", body(payment_key="emi-0", currency="INR", amount=None)).json()["invoice"]
-    assert second["invoice_no"] == "MFA-VS-2026-1203/13" and float(second["amount"]) == 40702   # INR defaults to the CRM amount
+    assert second["invoice_no"] == "MFA-VS-2026-1203/2" and float(second["amount"]) == 40702   # 2nd invoice of that date
+    other_day = api.post_("/api/invoices/send", body(payment_key="reg-0", currency="INR", amount=None, invoice_date="2026-12-02")).json()["invoice"]
+    assert other_day["invoice_no"] == "MFA-VS-2026-1202/1"                                     # a new date starts again at /1
+    third = api.post_("/api/invoices/send", body(payment_key="reg-1", currency="INR", amount=None)).json()["invoice"]
+    assert third["invoice_no"] == "MFA-VS-2026-1203/3"
 
 
 def test_preview_uses_no_number_and_saves_nothing(api):
     r = api.post_("/api/invoices/preview", body())
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
-    assert "MFA-VS-2026-1203/12 (preview)" in PdfReader(io.BytesIO(r.content)).pages[0].extract_text()
-    assert api.db.tables["invoices"] == [] and api.db.tables["invoice_settings"][0]["next_seq"] == 12 and api.sent == []
+    assert "MFA-VS-2026-1203/1 (preview)" in PdfReader(io.BytesIO(r.content)).pages[0].extract_text()
+    assert api.db.tables["invoices"] == [] and api.sent == []
 
 
 def test_bad_input_is_refused_before_a_number_is_used(api):
@@ -204,7 +206,7 @@ def test_bad_input_is_refused_before_a_number_is_used(api):
              body(lead_id="NOPE")]
     codes = [api.post_("/api/invoices/send", c).status_code for c in cases]
     assert codes == [400, 400, 422, 422, 422, 422, 404]
-    assert api.db.tables["invoices"] == [] and api.db.tables["invoice_settings"][0]["next_seq"] == 12
+    assert api.db.tables["invoices"] == []
     api.db.tables["leads"][0]["email"] = ""
     assert api.post_("/api/invoices/send", body()).status_code == 400
 
@@ -212,12 +214,12 @@ def test_bad_input_is_refused_before_a_number_is_used(api):
 def test_a_failed_email_keeps_the_invoice_and_says_so(api):
     api.me["mail_down"] = True
     r = api.post_("/api/invoices/send", body())
-    assert r.status_code == 502 and "MFA-VS-2026-1203/12 is saved" in r.json()["detail"]
+    assert r.status_code == 502 and "MFA-VS-2026-1203/1 is saved" in r.json()["detail"]
     row = api.db.tables["invoices"][0]
     assert row["status"] == "issued" and row.get("sent_at") is None and "refused" in row["send_error"]
     api.me["mail_down"] = False
     ok = api.post_("/api/invoices/send", body()).json()
-    assert ok["resent"] is True and ok["invoice"]["invoice_no"] == "MFA-VS-2026-1203/12"        # same number when it finally goes
+    assert ok["resent"] is True and ok["invoice"]["invoice_no"] == "MFA-VS-2026-1203/1"         # same number when it finally goes
 
 
 def test_lists_settings_cancel_and_download(api):
@@ -232,16 +234,15 @@ def test_lists_settings_cancel_and_download(api):
     assert api.get_("/api/invoices/register?month=2026-11").json()["invoices"] == []
     dl = api.get_(f"/api/invoices/{inv['id']}/pdf")
     assert dl.status_code == 200 and dl.content.startswith(b"%PDF") and "attachment" in dl.headers["content-disposition"]
-    # settings: a used number can never be handed out again
-    assert api.put("/api/invoices/settings", json={"prefix": "MFA-VS", "next_seq": 5}, headers={"Authorization": "Bearer t"}).status_code == 422
-    assert api.put("/api/invoices/settings", json={"prefix": "bad prefix!", "next_seq": 50}, headers={"Authorization": "Bearer t"}).status_code == 422
-    s = api.put("/api/invoices/settings", json={"prefix": "mfa-vs", "next_seq": 50}, headers={"Authorization": "Bearer t"}).json()
-    assert s["prefix"] == "MFA-VS" and s["example"] == "MFA-VS-2026-1203/50"
-    # cancel a mistake: the number stays used, a new invoice gets a new number
+    # settings: only the prefix is set by hand; the number after "/" counts that date's invoices
+    assert api.put("/api/invoices/settings", json={"prefix": "bad prefix!"}, headers={"Authorization": "Bearer t"}).status_code == 422
+    s = api.put("/api/invoices/settings", json={"prefix": "mfa-vs"}, headers={"Authorization": "Bearer t"}).json()
+    assert s["prefix"] == "MFA-VS" and s["example"] == "MFA-VS-2026-1203/2" and s["next_today"] == 2
+    # cancel a mistake: the number stays used, the corrected invoice gets the next number of that date
     assert api.post_(f"/api/invoices/{inv['id']}/cancel", {"reason": "wrong amount"}).json()["invoice_no"] == inv["invoice_no"]
     assert api.post_(f"/api/invoices/{inv['id']}/cancel", {"reason": "again"}).status_code == 404
     new = api.post_("/api/invoices/send", body(amount=1650)).json()["invoice"]
-    assert new["invoice_no"] == "MFA-VS-2026-1203/50" and float(new["amount"]) == 1650
+    assert new["invoice_no"] == "MFA-VS-2026-1203/2" and float(new["amount"]) == 1650
 
 
 def test_before_the_migration_it_says_what_to_run(api):

@@ -79,7 +79,7 @@ def money(amount, currency: str) -> str:
 
 
 def invoice_number(prefix: str, invoice_date: date, seq: int) -> str:
-    """MFA-VS-2026-1203/11: prefix, year, month+day of the invoice date, running number."""
+    """MFA-VS-2026-1203/11: prefix, year, month+day of the invoice date, then the how-many-th invoice of that date."""
     return f"{prefix}-{invoice_date.year}-{invoice_date.strftime('%m%d')}/{seq}"
 
 
