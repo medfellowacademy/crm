@@ -257,7 +257,8 @@ def _insert_log(log: dict) -> None:
 
 def send_to_lead(actor: dict, lead: dict, subject: str, body: str, body_html: Optional[str] = None,
                  attachments: Optional[list] = None, track: bool = False, unsubscribe: bool = False,
-                 pool=None, files_cache: Optional[dict] = None, batch_id: Optional[str] = None) -> dict:
+                 pool=None, files_cache: Optional[dict] = None, batch_id: Optional[str] = None,
+                 extra_files: Optional[list] = None) -> dict:
     """Send one email to a lead's own address, from the actor's mailbox (or the shared company one), and log it.
 
     Blocking (SMTP): callers run it in a thread. The recipient is always the lead's stored address, never
@@ -273,6 +274,7 @@ def send_to_lead(actor: dict, lead: dict, subject: str, body: str, body_html: Op
         if sent_today(actor["email"]) >= cred["limit"]:
             raise HTTPException(status_code=429, detail=f"Daily limit of {cred['limit']} emails reached. Try again tomorrow.")
         files = email_files.load(_db(), actor["email"], attachments, files_cache) if attachments else []
+        files = files + list(extra_files or [])          # e.g. an invoice PDF made by the CRM itself
         counselor = actor.get("full_name") or ""
         subject, body = mailer.render(subject, lead, counselor), mailer.render(body, lead, counselor)
         body_html = mailer.render(body_html, lead, counselor) if body_html else None

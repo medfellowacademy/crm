@@ -129,6 +129,18 @@ export const brochuresAPI = {
 };
 
 // Follow-ups work list
+export const invoicesAPI = {
+  settings: () => api.get('/api/invoices/settings'),
+  saveSettings: (data) => api.put('/api/invoices/settings', data),
+  pending: (days) => api.get('/api/invoices/pending', { params: { days } }),
+  register: (month) => api.get('/api/invoices/register', { params: month ? { month } : {} }),
+  forLead: (leadId) => api.get(`/api/invoices/lead/${leadId}`),
+  preview: (data) => api.post('/api/invoices/preview', data, { responseType: 'blob' }),
+  send: (data) => api.post('/api/invoices/send', data, { timeout: 120000 }),
+  pdf: (id) => api.get(`/api/invoices/${id}/pdf`, { responseType: 'blob' }),
+  cancel: (id, reason) => api.post(`/api/invoices/${id}/cancel`, { reason }),
+};
+
 export const enrollmentsAPI = {
   list: (leadId) => api.get(`/api/leads/${leadId}/enrollments`),
   add: (leadId, data) => api.post(`/api/leads/${leadId}/enrollments`, data),

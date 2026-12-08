@@ -21,6 +21,7 @@ import OverdueTab from '../components/payments/OverdueTab';
 import EmiMonthTab from '../components/payments/EmiMonthTab';
 import DropStudentModal from '../components/payments/DropStudentModal';
 import DroppedTab from '../components/payments/DroppedTab';
+import InvoicesTab from '../components/payments/InvoicesTab';
 import { PaymentActivity } from '../components/payments/PaymentComments';
 import EnrollmentModal from '../components/leads/EnrollmentModal';
 import { useAuth } from '../context/AuthContext';
@@ -724,6 +725,7 @@ const PaymentsPage = () => {
           { key: 'collections', label: 'Collections', children: <CollectionsTab data={overview} /> },
           { key: 'dropped', label: 'Dropped', children: <DroppedTab onChanged={refreshAll} /> },
           { key: 'overdue', label: `Overdue${overview?.summary?.overdue_leads ? ` (${overview.summary.overdue_leads})` : ''}`, children: <OverdueTab onChanged={refreshAll} /> },
+          ...(authUser?.role === 'Super Admin' ? [{ key: 'invoices', label: 'Invoices', children: <InvoicesTab /> }] : []),
         ]}
       />
 

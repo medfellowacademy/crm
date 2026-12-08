@@ -138,6 +138,7 @@ import ActivityTimeline from '../features/activity/ActivityTimeline';
 import SubmissionTimeline from '../components/leads/SubmissionTimeline';
 import CallHistory from '../components/leads/CallHistory';
 import CoursesCard from '../components/leads/CoursesCard';
+import LeadInvoicesCard from '../components/payments/LeadInvoicesCard';
 import EmailComposeModal from '../components/email/EmailComposeModal';
 import AIAssistantPanel from '../features/ai/AIAssistantPanel';
 import CallTimeWidget from '../components/leads/CallTimeWidget';
@@ -1356,6 +1357,9 @@ const LeadDetails = () => {
           </div>
 
           <div style={show('payments')}>
+          {/* Super Admin: a payment receipt / invoice for every payment received */}
+          <LeadInvoicesCard lead={lead} />
+
           {/* Revenue Card — always inline-editable (click any value to edit) */}
           <Card
             title={<span><DollarOutlined /> Revenue</span>}
