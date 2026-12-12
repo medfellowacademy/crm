@@ -19,7 +19,7 @@ TODAY = {"today_from": "2026-12-12T00:00:00+00:00", "today_to": "2026-12-12T23:5
 def row(status="Fresh", country="India", course="MD", source="Meta", owner="Asha", score=50, revenue=0, due=None,
         created="2026-12-01T05:00:00", **kw):
     base = dict(status=status, country=country, course_interested=course, source=source, assigned_to=owner, qualification="MBBS",
-                company="MED", ai_segment="Warm", utm_source=None, utm_medium=None, utm_campaign=None, ai_score=score,
+                company="MED", ai_segment="Warm", utm_source=None, utm_medium=None, utm_campaign=None, ad_name=kw.pop("ad_name", None), ai_score=score,
                 actual_revenue=revenue, follow_up_date=due, created_at=created)
     base.update(kw)
     return base

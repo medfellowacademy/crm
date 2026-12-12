@@ -28,7 +28,7 @@ WORKERS = 8
 
 # the columns read for each lead, in this order
 COLUMNS = ("status", "country", "course_interested", "source", "assigned_to", "qualification", "company", "ai_segment",
-           "utm_source", "utm_medium", "utm_campaign", "ai_score", "actual_revenue", "follow_up_date", "created_at")
+           "utm_source", "utm_medium", "utm_campaign", "ad_name", "ai_score", "actual_revenue", "follow_up_date", "created_at")
 IDX = {c: i for i, c in enumerate(COLUMNS)}
 
 # facet name -> (request parameters that carry its selection, column)
@@ -44,6 +44,7 @@ DIMENSIONS = {
     "utm_source": (("utm_source",), "utm_source"),
     "utm_medium": (("utm_medium",), "utm_medium"),
     "utm_campaign": (("utm_campaign",), "utm_campaign"),
+    "ad_name": (("ad_name",), "ad_name"),
 }
 DIM_PARAMS = {p for params, _ in DIMENSIONS.values() for p in params}
 UNASSIGNED = {"__none__", "__unassigned__", "unassigned"}
@@ -81,7 +82,7 @@ def fetch_rows(client, filters: dict) -> List[tuple]:
     out = []
     for batch in batches:
         for r in batch:
-            out.append(tuple(sys.intern(v) if isinstance(v, str) and i < 11 else v for i, v in enumerate(r.get(c) for c in COLUMNS)))
+            out.append(tuple(sys.intern(v) if isinstance(v, str) and i < 12 else v for i, v in enumerate(r.get(c) for c in COLUMNS)))
     return out
 
 

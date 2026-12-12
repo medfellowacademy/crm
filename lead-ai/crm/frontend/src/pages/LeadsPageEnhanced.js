@@ -630,6 +630,9 @@ const LeadsPageEnhanced = () => {
       .filter(o => o.count > 0 || picked.includes(o.value));
   };
   const optionLabel = ({ value, count }) => (count == null ? value : `${value} (${count.toLocaleString('en-IN')})`);
+  // Column-header filter menus: same narrowing and counts as the Advanced Filters lists.
+  const colFilter = (name, values, picked) =>
+    narrowOptions(name, values, picked || []).map(o => ({ text: optionLabel(o), value: o.value }));
   const countOptions = (name, values, picked) =>
     narrowOptions(name, values, picked).map(o => <Option key={o.value} value={o.value}>{optionLabel(o)}</Option>);
 
@@ -1335,7 +1338,7 @@ const LeadsPageEnhanced = () => {
       key: 'country',
       width: 150,
       filteredValue: tableFilterState.country || null,
-      filters: uniqueCountries.map(c => ({ text: c, value: c })),
+      filters: colFilter('country', uniqueCountries, tableFilterState.country),
       render: (c, r) => (
         <Select
           variant="borderless"
@@ -1357,7 +1360,7 @@ const LeadsPageEnhanced = () => {
       key: 'course',
       width: 200,
       filteredValue: tableFilterState.course || null,
-      filters: uniqueCourses.map(c => ({ text: c, value: c })),
+      filters: colFilter('course', uniqueCourses, tableFilterState.course),
       render: (c, r) => (
         <Select
           variant="borderless"
@@ -1401,7 +1404,7 @@ const LeadsPageEnhanced = () => {
       key: 'source',
       width: 140,
       filteredValue: tableFilterState.source || null,
-      filters: uniqueSources.map(s => ({ text: s, value: s })),
+      filters: colFilter('source', uniqueSources, tableFilterState.source),
       render: (s, r) => (
         <Select
           variant="borderless"
@@ -1422,7 +1425,7 @@ const LeadsPageEnhanced = () => {
       width: 180,
       ellipsis: true,
       filteredValue: tableFilterState.ad_name || null,
-      filters: uniqueAdNames.map(a => ({ text: a, value: a })),
+      filters: colFilter('ad_name', uniqueAdNames, tableFilterState.ad_name),
       render: (adName) => adName
         ? <Tooltip title={adName}><Text style={{ fontSize: 12 }}>{adName}</Text></Tooltip>
         : <Text type="secondary" style={{ fontSize: 12 }}>—</Text>,
@@ -1433,7 +1436,11 @@ const LeadsPageEnhanced = () => {
       key: 'assigned_to',
       width: 160,
       filteredValue: tableFilterState.assigned_to || null,
-      filters: [{ text: 'Unassigned', value: '__none__' }, ...uniqueAssigned.map(u => ({ text: u, value: u }))],
+      filters: [
+        ...((!facetCounts.assigned_to || facetCount('assigned_to', '__none__') > 0 || (tableFilterState.assigned_to || []).includes('__none__'))
+          ? [{ text: facetCounts.assigned_to ? `Unassigned (${facetCount('assigned_to', '__none__').toLocaleString('en-IN')})` : 'Unassigned', value: '__none__' }] : []),
+        ...colFilter('assigned_to', uniqueAssigned, tableFilterState.assigned_to),
+      ],
       render: (val, r) => (
         <Select value={val || undefined} placeholder="Assign..." size="small" style={{ width: '100%' }} allowClear
           disabled={isCounselor}
@@ -1450,7 +1457,7 @@ const LeadsPageEnhanced = () => {
       key: 'status',
       width: 160,
       filteredValue: tableFilterState.status || null,
-      filters: uniqueStatuses.map(s => ({ text: s, value: s })),
+      filters: colFilter('status', uniqueStatuses, tableFilterState.status),
       render: (s, r) => (
         <Select
           variant="borderless"
@@ -1477,7 +1484,7 @@ const LeadsPageEnhanced = () => {
       key: 'company',
       width: 120,
       filteredValue: tableFilterState.company || null,
-      filters: COMPANY_OPTIONS.map(c => ({ text: c, value: c })),
+      filters: colFilter('company', COMPANY_OPTIONS, tableFilterState.company),
       render: (c, r) => (
         <Select
           variant="borderless"
@@ -1652,7 +1659,7 @@ const LeadsPageEnhanced = () => {
         </Space>
       ),
     },
-  ], [uniqueCountries, uniqueCourses, uniqueSources, uniqueStatuses, uniqueAssigned, uniqueAdNames, isCounselor, authUser, users, navigate, decayConfig, updateMutation, inlineUpdate, handleTableChange, getActionMenu, editingCell, setEditingCell, commitEdit, setEditingValue, tableFilterState, repeatedLeadIds, inlineCourseSearch]);
+  ], [uniqueCountries, uniqueCourses, uniqueSources, uniqueStatuses, uniqueAssigned, uniqueAdNames, facetCounts, isCounselor, authUser, users, navigate, decayConfig, updateMutation, inlineUpdate, handleTableChange, getActionMenu, editingCell, setEditingCell, commitEdit, setEditingValue, tableFilterState, repeatedLeadIds, inlineCourseSearch]);
 
   // Only the columns the user has chosen (+ the always-on Lead/Actions columns).
   const visibleColumns = useMemo(
