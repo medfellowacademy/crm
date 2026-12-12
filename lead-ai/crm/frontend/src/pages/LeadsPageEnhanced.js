@@ -400,24 +400,24 @@ const LeadsPageEnhanced = () => {
   }, [filters, columnFilters, debouncedSearch, quickFilter, advFilters]);
 
   // ── Queries ────────────────────────────────────────────────────────────────
-  const leadQueryParams = React.useMemo(() => {
+  // One builder for the table AND the figures above it, so they can never disagree about a filter.
+  const buildLeadParams = (quick, paged) => {
     const params = {
       ...filters,
       ...columnFilters,   // column-level filters wired to server
-      skip: (currentPage - 1) * pageSize,
-      limit: pageSize,
     };
+    if (paged) { params.skip = (currentPage - 1) * pageSize; params.limit = pageSize; }
 
-    if (quickFilter === 'fresh') params.status = 'Fresh';
-    if (quickFilter === 'hot') params.status = 'Hot';
-    if (quickFilter === 'warm') params.status = 'Warm';
-    if (quickFilter === 'followup') params.status = 'Follow Up';
-    if (quickFilter === 'followup_today') {
+    if (quick === 'fresh') params.status = 'Fresh';
+    if (quick === 'hot') params.status = 'Hot';
+    if (quick === 'warm') params.status = 'Warm';
+    if (quick === 'followup') params.status = 'Follow Up';
+    if (quick === 'followup_today') {
       params.follow_up_from = dayjs().startOf('day').toISOString();
       params.follow_up_to   = dayjs().endOf('day').toISOString();
     }
-    if (quickFilter === 'today') params.created_today = true;
-    if (quickFilter === 'overdue') params.overdue = true;
+    if (quick === 'today') params.created_today = true;
+    if (quick === 'overdue') params.overdue = true;
     if (debouncedSearch) params.search = debouncedSearch;
 
     if (advFilters.status?.length)        params.status_in        = advFilters.status.join(',');
@@ -468,7 +468,19 @@ const LeadsPageEnhanced = () => {
     }
 
     return params;
-  }, [filters, quickFilter, debouncedSearch, advFilters, columnFilters, currentPage, pageSize]);
+  };
+
+  const leadQueryParams = React.useMemo(() => buildLeadParams(quickFilter, true),
+    [filters, quickFilter, debouncedSearch, advFilters, columnFilters, currentPage, pageSize]);
+
+  // Same filters minus paging; the tab is sent by name and the user's own day by its bounds.
+  const summaryParams = React.useMemo(() => ({
+    ...buildLeadParams('all', false),
+    quick: quickFilter,
+    today_from: dayjs().startOf('day').toISOString(),
+    today_to: dayjs().endOf('day').toISOString(),
+  }),
+  [filters, quickFilter, debouncedSearch, advFilters, columnFilters]);
 
   const { data: leadsResponse = { leads: [], total: 0 }, isLoading, isFetching, refetch, error, isError } = useQuery({
     queryKey: ['leads', leadQueryParams],
@@ -588,6 +600,39 @@ const LeadsPageEnhanced = () => {
     enabled: canDeferLoad || filterDrawerVisible,
   });
 
+  // Figures for the WHOLE filtered set (not just the 50 rows on screen): cards, tab counts, filter-list counts.
+  const { data: summary, isError: summaryFailed } = useQuery({
+    queryKey: ['leads-summary', summaryParams],
+    queryFn: async () => (await leadsAPI.getSummary(summaryParams)).data,
+    staleTime: 45 * 1000,
+    placeholderData: (prev) => prev,     // keep showing the last figures (dimmed) while the new ones load
+    retry: 1,
+    enabled: canDeferLoad,
+  });
+  const summaryFresh = !!summary;
+
+  // Filter-list helper: count for each option under the current filters. A list ignores its OWN filter, so after
+  // picking India you still see how many Saudi Arabia leads the other filters leave. Options with no leads are hidden
+  // (unless already picked) so nobody chooses something that returns nothing.
+  const facetCounts = React.useMemo(() => {
+    const out = {};
+    Object.entries(summary?.facets || {}).forEach(([name, counts]) => {
+      out[name] = {};
+      Object.entries(counts).forEach(([k, n]) => { out[name][k.trim().toLowerCase()] = n; });
+    });
+    return out;
+  }, [summary]);
+  const facetCount = (name, value) => (facetCounts[name] ? (facetCounts[name][String(value).trim().toLowerCase()] || 0) : null);
+  const narrowOptions = (name, values, picked = []) => {
+    if (!facetCounts[name]) return values.map(v => ({ value: v, count: null }));
+    return values
+      .map(v => ({ value: v, count: facetCount(name, v) }))
+      .filter(o => o.count > 0 || picked.includes(o.value));
+  };
+  const optionLabel = ({ value, count }) => (count == null ? value : `${value} (${count.toLocaleString('en-IN')})`);
+  const countOptions = (name, values, picked) =>
+    narrowOptions(name, values, picked).map(o => <Option key={o.value} value={o.value}>{optionLabel(o)}</Option>);
+
   // ── Computed filter options (memoized for performance) ────────────────────
   const uniqueStatuses   = STATUS_OPTIONS;
   const uniqueCountries  = useMemo(() =>
@@ -627,18 +672,13 @@ const LeadsPageEnhanced = () => {
 
   // ── Stats (memoized for performance) ──────────────────────────────────────
   const stats = useMemo(() => {
-    const today = dayjs();
-    return {
-      total: totalLeads,
-      hot: leads.filter(l => l.status === 'Hot').length,
-      warm: leads.filter(l => l.status === 'Warm').length,
-      enrolled: leads.filter(l => l.status === 'Enrolled').length,
-      followUpToday: leads.filter(l => l.follow_up_date && !isTerminalStatus(l.status) && parseDate(l.follow_up_date).isSame(today, 'day')).length,
-      overdue: leads.filter(isActiveOverdue).length,
-      avgScore: leads.length ? (leads.reduce((s, l) => s + (l.ai_score || 0), 0) / leads.length).toFixed(1) : 0,
-      revenue: leads.filter(l => l.status === 'Enrolled').reduce((s, l) => s + (l.actual_revenue || 0), 0),
-    };
-  }, [leads, totalLeads]);
+    const c = summary?.cards;
+    if (c) {
+      return { total: totalLeads, hot: c.hot, warm: c.warm, enrolled: c.enrolled, followUpToday: c.follow_up_today,
+        overdue: c.overdue, avgScore: c.avg_score, revenue: c.revenue };
+    }
+    return { total: totalLeads, hot: null, warm: null, enrolled: null, followUpToday: null, overdue: null, avgScore: null, revenue: null };
+  }, [summary, totalLeads]);
 
   // ── Mutations ──────────────────────────────────────────────────────────────
   const createMutation = useMutation({
@@ -1649,13 +1689,13 @@ const LeadsPageEnhanced = () => {
           { label: 'Enrolled ✅', value: stats.enrolled, icon: <StarOutlined />, color: '#52c41a' },
           { label: 'Follow-up Today', value: stats.followUpToday, icon: <CalendarOutlined />, color: '#722ed1' },
           { label: 'Overdue ⚠️', value: stats.overdue, icon: <ClockCircleOutlined />, color: stats.overdue > 0 ? '#ff4d4f' : '#8c8c8c' },
-          { label: 'Avg Score', value: `${stats.avgScore}`, icon: null, color: '#13c2c2' },
-          { label: 'Revenue', value: `₹${(stats.revenue / 1000).toFixed(0)}K`, icon: null, color: '#52c41a' },
+          { label: 'Avg Score', value: stats.avgScore == null ? null : `${stats.avgScore}`, icon: null, color: '#13c2c2' },
+          { label: 'Revenue', value: stats.revenue == null ? null : `₹${(stats.revenue / 1000).toFixed(0)}K`, icon: null, color: '#52c41a' },
         ].map(({ label, value, icon, color }) => (
           <Col xs={12} sm={8} md={6} lg={3} key={label}>
             <Card size="small" hoverable style={{ textAlign: 'center', cursor: 'pointer' }}>
-              <Statistic title={<span style={{ fontSize: 11 }}>{label}</span>} value={value}
-                prefix={icon} valueStyle={{ color, fontSize: 20 }} />
+              <Statistic title={<span style={{ fontSize: 11 }}>{label}</span>} value={value == null ? (summaryFailed ? '–' : '…') : value}
+                prefix={icon} valueStyle={{ color, fontSize: 20, opacity: value == null || (isFetching && !summaryFresh) ? 0.45 : 1 }} />
             </Card>
           </Col>
         ))}
@@ -1678,15 +1718,12 @@ const LeadsPageEnhanced = () => {
           <Space wrap>
             <Segmented value={quickFilter} onChange={v => { setQuickFilter(v); try { sessionStorage.setItem('leadsEnhanced_quickFilter', v); } catch {} }}
               options={[
-                { label: 'All', value: 'all' },
-                { label: '🆕 Fresh', value: 'fresh' },
-                { label: '🔥 Hot', value: 'hot' },
-                { label: '⚡ Warm', value: 'warm' },
-                { label: '🔄 Follow Up', value: 'followup' },
-                { label: '📅 Created Today', value: 'today' },
-                { label: '📞 Follow-up Today', value: 'followup_today' },
-                { label: '⚠️ Overdue', value: 'overdue' },
-              ]} />
+                ['all', 'All'], ['fresh', '🆕 Fresh'], ['hot', '🔥 Hot'], ['warm', '⚡ Warm'], ['followup', '🔄 Follow Up'],
+                ['today', '📅 Created Today'], ['followup_today', '📞 Follow-up Today'], ['overdue', '⚠️ Overdue'],
+              ].map(([value, label]) => {
+                const n = summary?.tabs?.[value];
+                return { value, label: n == null ? label : `${label} (${n.toLocaleString('en-IN')})` };
+              })} />
             <Input.Search 
               placeholder="Search name / email / phone..." 
               allowClear 
@@ -2485,7 +2522,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>Status</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any status"
               value={advFilters.status || []} onChange={v => setAdvFilters(f => ({ ...f, status: v }))}>
-              {STATUS_OPTIONS.map(s => <Option key={s} value={s}>{s}</Option>)}
+              {countOptions('status', STATUS_OPTIONS, advFilters.status || [])}
             </Select>
           </div>
 
@@ -2493,7 +2530,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>Country</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any country" showSearch
               value={advFilters.country || []} onChange={v => setAdvFilters(f => ({ ...f, country: v }))}>
-              {COUNTRIES.map(c => <Option key={c} value={c}>{c}</Option>)}
+              {countOptions('country', COUNTRIES, advFilters.country || [])}
             </Select>
           </div>
 
@@ -2501,7 +2538,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>Qualification</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any qualification" showSearch
               value={advFilters.qualification || []} onChange={v => setAdvFilters(f => ({ ...f, qualification: v }))}>
-              {QUALIFICATION_OPTIONS.map(q => <Option key={q} value={q}>{q}</Option>)}
+              {countOptions('qualification', QUALIFICATION_OPTIONS, advFilters.qualification || [])}
             </Select>
           </div>
 
@@ -2509,7 +2546,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>Course</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any course" showSearch
               value={advFilters.course || []} onChange={v => setAdvFilters(f => ({ ...f, course: v }))}>
-              {uniqueCourses.map(c => <Option key={c} value={c}>{c}</Option>)}
+              {countOptions('course', uniqueCourses, advFilters.course || [])}
             </Select>
           </div>
 
@@ -2517,7 +2554,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>Source</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any source"
               value={advFilters.source || []} onChange={v => setAdvFilters(f => ({ ...f, source: v }))}>
-              {uniqueSources.map(s => <Option key={s} value={s}>{s}</Option>)}
+              {countOptions('source', uniqueSources, advFilters.source || [])}
             </Select>
           </div>
 
@@ -2525,7 +2562,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>Company</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any company"
               value={advFilters.company || []} onChange={v => setAdvFilters(f => ({ ...f, company: v }))}>
-              {COMPANY_OPTIONS.map(c => <Option key={c} value={c}>{c}</Option>)}
+              {countOptions('company', COMPANY_OPTIONS, advFilters.company || [])}
             </Select>
           </div>
 
@@ -2533,7 +2570,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>UTM Source</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any UTM source" showSearch allowClear
               value={advFilters.utmSource || []} onChange={v => setAdvFilters(f => ({ ...f, utmSource: v }))}>
-              {uniqueUtmSources.map(s => <Option key={s} value={s}>{s}</Option>)}
+              {countOptions('utm_source', uniqueUtmSources, advFilters.utmSource || [])}
             </Select>
           </div>
 
@@ -2541,7 +2578,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>UTM Medium</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any UTM medium" showSearch allowClear
               value={advFilters.utmMedium || []} onChange={v => setAdvFilters(f => ({ ...f, utmMedium: v }))}>
-              {uniqueUtmMediums.map(m => <Option key={m} value={m}>{m}</Option>)}
+              {countOptions('utm_medium', uniqueUtmMediums, advFilters.utmMedium || [])}
             </Select>
           </div>
 
@@ -2549,7 +2586,7 @@ const LeadsPageEnhanced = () => {
             <Text strong>UTM Campaign</Text>
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any UTM campaign" showSearch allowClear
               value={advFilters.utmCampaign || []} onChange={v => setAdvFilters(f => ({ ...f, utmCampaign: v }))}>
-              {uniqueUtmCampaigns.map(c => <Option key={c} value={c}>{c}</Option>)}
+              {countOptions('utm_campaign', uniqueUtmCampaigns, advFilters.utmCampaign || [])}
             </Select>
           </div>
 
@@ -2558,8 +2595,10 @@ const LeadsPageEnhanced = () => {
             <Select mode="multiple" style={{ width: '100%', marginTop: 6 }} placeholder="Any counselor" showSearch
               disabled={isCounselor}
               value={advFilters.assigned || []} onChange={v => setAdvFilters(f => ({ ...f, assigned: v }))}>
-              <Option key="__none__" value="__none__">— Unassigned —</Option>
-              {uniqueAssigned.map(u => <Option key={u} value={u}>{u}</Option>)}
+              {(facetCounts.assigned_to == null || facetCount('assigned_to', '__none__') > 0 || (advFilters.assigned || []).includes('__none__')) && (
+                <Option key="__none__" value="__none__">{facetCounts.assigned_to ? `— Unassigned — (${facetCount('assigned_to', '__none__').toLocaleString('en-IN')})` : '— Unassigned —'}</Option>
+              )}
+              {countOptions('assigned_to', uniqueAssigned, advFilters.assigned || [])}
             </Select>
           </div>
 

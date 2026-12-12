@@ -136,6 +136,7 @@ from payroll_router import router as payroll_router
 from calls_router import router as calls_router
 from enrollments_router import router as enrollments_router
 from invoices_router import router as invoices_router
+import lead_summary
 import email_router as email_router_mod
 from email_router import router as email_router
 from sheets_router import router as sheets_router
@@ -2730,6 +2731,59 @@ def get_leads_filter_options():
     except Exception as e:
         logger.error(f"Leads filter-options error: {e}")
         return {k: [] for k in _FILTER_OPT_KEYS}
+
+
+_SUMMARY_PARAMS = {
+    "status", "status_in", "country", "country_in", "segment", "segment_in", "assigned_to", "assigned_to_in",
+    "course_interested", "source", "company", "company_in", "qualification", "qualification_in", "min_score", "max_score",
+    "follow_up_from", "follow_up_to", "created_today", "overdue", "created_from", "created_to", "created_on",
+    "created_after", "created_before", "updated_from", "updated_to", "updated_on", "updated_after", "updated_before",
+    "search", "adset_name", "ad_name", "meta_only", "utm_source", "utm_medium", "utm_campaign",
+    "quick", "today_from", "today_to",
+}
+_SUMMARY_FLAGS = ("created_today", "overdue", "meta_only")
+
+
+@app.get("/api/leads/summary")
+def get_leads_summary(request: Request):
+    """The figures above the Leads table, the counts on its quick tabs and the options in its filter lists, all
+    worked out over EVERY lead the current filters leave (not just the 50 on screen). Takes the same filter
+    parameters as GET /api/leads, plus `quick` (the tab) and `today_from` / `today_to` (the user's own day).
+    Same visibility rules as the list: nobody sees a count of leads they cannot open."""
+    user = _get_request_user(request)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    params = {k: v for k, v in request.query_params.items() if k in _SUMMARY_PARAMS and v != ""}
+    for flag in _SUMMARY_FLAGS:
+        if flag in params:
+            params[flag] = str(params[flag]).lower() in ("true", "1")
+    allowed = lead_scope_names(user)                                  # None => no restriction
+    requested = []
+    for k in ("assigned_to", "assigned_to_in"):
+        requested += [x for x in str(params.get(k) or "").split(",") if x.strip()]
+    effective = requested or None
+    if allowed is not None:
+        resolved = resolve_assignee_filter(user, requested)
+        if resolved == []:
+            return lead_summary.summarize([], params)                  # they asked only for people outside their scope
+        effective = (resolved or None) if requested else None
+    import hashlib
+    import json as _json
+    key = hashlib.md5(_json.dumps([rbac.scope_cache_suffix(user), visibility.cache_partition(), sorted(params.items())],
+                                  default=str).encode()).hexdigest()
+    hit = lead_summary.RESULTS.get(key)
+    if hit is not None:
+        return hit
+    try:
+        out = lead_summary.build(supabase_data.client, params, allowed, effective)
+    except Exception as e:
+        logger.error(f"leads summary failed: {e}")
+        raise HTTPException(status_code=503, detail="The figures could not be loaded just now. Please retry.")
+    lead_summary.RESULTS[key] = out
+    return out
+
+
+_cache_mod.on_lead_cache_cleared(lead_summary.clear_cache)
 
 
 @app.get("/api/leads/{lead_id}")

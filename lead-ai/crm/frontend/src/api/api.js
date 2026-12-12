@@ -75,6 +75,8 @@ export const authAPI = {
 export const leadsAPI = {
   getAll: (params) => api.get('/api/leads', { params }),
   getFilterOptions: () => api.get('/api/leads/filter-options'),
+  // Cards, tab counts and filter-list counts over every lead the current filters leave
+  getSummary: (params) => api.get('/api/leads/summary', { params }),
   getById: (leadId) => api.get(`/api/leads/${leadId}`),
   create: (data) => api.post('/api/leads', data),
   bulkCreate: (leads) => api.post('/api/leads/bulk-create', leads),

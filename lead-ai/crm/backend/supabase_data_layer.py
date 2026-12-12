@@ -9,6 +9,7 @@ import re
 import json
 from supabase_client import supabase_manager
 from logger_config import logger
+from lead_filters import apply_lead_filters
 import constants as _const
 
 # ── Source normalisation ──────────────────────────────────────────────────────
@@ -115,146 +116,19 @@ class SupabaseDataLayer:
         )
 
         def _build_query(columns):
-            """Build the leads query with all filters applied."""
+            """Build the leads query with all filters applied (the filters live in lead_filters.py)."""
             q = self.client.table('leads').select(columns, count='exact')
-            _status = status_in if (status_in and not status) else status
-            _country = country_in if (country_in and not country) else country
-            _segment = segment_in if (segment_in and not segment) else segment
-            _assigned = assigned_to_in if (assigned_to_in and not assigned_to) else assigned_to
-
-            if _status:
-                if ',' in _status:
-                    statuses = [s.strip() for s in _status.split(',') if s.strip()]
-                    q = q.or_(','.join([f"status.ilike.{s}" for s in statuses]))
-                else:
-                    q = q.ilike('status', _status.strip())
-            if _country:
-                if ',' in _country:
-                    countries = [c.strip() for c in _country.split(',') if c.strip()]
-                    q = q.or_(','.join([f"country.ilike.{c}" for c in countries]))
-                else:
-                    q = q.ilike('country', _country.strip())
-            if _segment:
-                if ',' in _segment:
-                    segments = [s.strip() for s in _segment.split(',') if s.strip()]
-                    q = q.or_(','.join([f"ai_segment.ilike.{s}" for s in segments]))
-                else:
-                    q = q.ilike('ai_segment', _segment.strip())
-            if _assigned:
-                _UNASSIGNED = {'__none__', '__unassigned__', 'unassigned'}
-                if ',' in _assigned:
-                    parts = [a.strip() for a in _assigned.split(',') if a.strip()]
-                    named = [a for a in parts if a.lower() not in _UNASSIGNED]
-                    wants_null = any(a.lower() in _UNASSIGNED for a in parts)
-                    or_clauses = ([f"assigned_to.ilike.{a}" for a in named]
-                                  + (['assigned_to.is.null'] if wants_null else []))
-                    if or_clauses:
-                        q = q.or_(','.join(or_clauses))
-                elif _assigned.strip().lower() in _UNASSIGNED:
-                    q = q.is_('assigned_to', 'null')
-                else:
-                    q = q.ilike('assigned_to', _assigned.strip())
-            if course_interested:
-                if ',' in course_interested:
-                    courses = [c.strip() for c in course_interested.split(',') if c.strip()]
-                    q = q.or_(','.join([f"course_interested.ilike.{c}" for c in courses]))
-                else:
-                    q = q.ilike('course_interested', course_interested.strip())
-            if source:
-                if ',' in source:
-                    sources = [s.strip() for s in source.split(',') if s.strip()]
-                    q = q.or_(','.join([f"source.ilike.{s}" for s in sources]))
-                else:
-                    q = q.ilike('source', source.strip())
-            _company = company_in if (company_in and not company) else company
-            if _company:
-                if ',' in _company:
-                    companies = [c.strip() for c in _company.split(',') if c.strip()]
-                    q = q.or_(','.join([f"company.ilike.{c}" for c in companies]))
-                else:
-                    q = q.ilike('company', _company.strip())
-            _qualif = qualification_in if (qualification_in and not qualification) else qualification
-            if _qualif:
-                if ',' in _qualif:
-                    qualifs = [qv.strip() for qv in _qualif.split(',') if qv.strip()]
-                    q = q.or_(','.join([f"qualification.ilike.{qv}" for qv in qualifs]))
-                else:
-                    q = q.ilike('qualification', _qualif.strip())
-            if min_score is not None:
-                q = q.gte('ai_score', min_score)
-            if max_score is not None:
-                q = q.lte('ai_score', max_score)
-            # Terminal statuses have no active follow-up cycle - a follow-up
-            # date on one of these leads must never show up in overdue /
-            # due-today / follow-up views. Keep in sync with
-            # main.py TERMINAL_STATUSES and frontend LeadsPageEnhanced.js.
-            _TERMINAL_STATUSES = ("Enrolled", "Junk", "Not Interested",
-                                  "Dropped", "TMT No Response", "Test Lead")
-            if follow_up_from:
-                q = q.gte('follow_up_date', follow_up_from)
-            if follow_up_to:
-                q = q.lte('follow_up_date', follow_up_to)
-            if (follow_up_from or follow_up_to) and not overdue:
-                q = q.not_.in_('status', _TERMINAL_STATUSES)
-            if created_today:
-                today = datetime.utcnow().date().isoformat()
-                q = q.gte('created_at', f"{today}T00:00:00").lte('created_at', f"{today}T23:59:59")
-            if overdue:
-                q = q.lt('follow_up_date', datetime.utcnow().isoformat())
-                q = q.not_.in_('status', _TERMINAL_STATUSES)
-            if search:
-                safe_search = re.sub(r"[%_\(\),\"]", "", str(search)).strip()[:100]
-                if safe_search:
-                    q = q.or_(
-                        f"full_name.ilike.%{safe_search}%,"
-                        f"email.ilike.%{safe_search}%,"
-                        f"phone.ilike.%{safe_search}%,"
-                        f"lead_id.ilike.%{safe_search}%"
-                    )
-            if created_on:
-                q = q.gte('created_at', f"{created_on}T00:00:00").lte('created_at', f"{created_on}T23:59:59")
-            elif created_from and created_to:
-                q = q.gte('created_at', created_from).lte('created_at', created_to)
-            elif created_after:
-                q = q.gt('created_at', created_after)
-            elif created_before:
-                q = q.lt('created_at', created_before)
-            if updated_on:
-                q = q.gte('updated_at', f"{updated_on}T00:00:00").lte('updated_at', f"{updated_on}T23:59:59")
-            elif updated_from and updated_to:
-                q = q.gte('updated_at', updated_from).lte('updated_at', updated_to)
-            elif updated_after:
-                q = q.gt('updated_at', updated_after)
-            elif updated_before:
-                q = q.lt('updated_at', updated_before)
-            if adset_name:
-                q = q.eq('adset_name', adset_name.strip())
-            if ad_name:
-                if ',' in ad_name:
-                    vals = [v.strip() for v in ad_name.split(',') if v.strip()]
-                    q = q.or_(','.join([f"ad_name.ilike.{v}" for v in vals]))
-                else:
-                    q = q.ilike('ad_name', ad_name.strip())
-            if meta_only:
-                q = q.not_.is_('meta_lead_id', 'null')
-            if utm_source:
-                if ',' in utm_source:
-                    vals = [v.strip() for v in utm_source.split(',') if v.strip()]
-                    q = q.or_(','.join([f"utm_source.ilike.{v}" for v in vals]))
-                else:
-                    q = q.ilike('utm_source', utm_source.strip())
-            if utm_medium:
-                if ',' in utm_medium:
-                    vals = [v.strip() for v in utm_medium.split(',') if v.strip()]
-                    q = q.or_(','.join([f"utm_medium.ilike.{v}" for v in vals]))
-                else:
-                    q = q.ilike('utm_medium', utm_medium.strip())
-            if utm_campaign:
-                if ',' in utm_campaign:
-                    vals = [v.strip() for v in utm_campaign.split(',') if v.strip()]
-                    q = q.or_(','.join([f"utm_campaign.ilike.{v}" for v in vals]))
-                else:
-                    q = q.ilike('utm_campaign', utm_campaign.strip())
+            q = apply_lead_filters(q, dict(
+                status=status, status_in=status_in, country=country, country_in=country_in,
+                segment=segment, segment_in=segment_in, assigned_to=assigned_to, assigned_to_in=assigned_to_in,
+                course_interested=course_interested, source=source, company=company, company_in=company_in,
+                qualification=qualification, qualification_in=qualification_in, min_score=min_score, max_score=max_score,
+                follow_up_from=follow_up_from, follow_up_to=follow_up_to, created_today=created_today, overdue=overdue,
+                search=search, created_on=created_on, created_after=created_after, created_before=created_before,
+                created_from=created_from, created_to=created_to, updated_on=updated_on, updated_after=updated_after,
+                updated_before=updated_before, updated_from=updated_from, updated_to=updated_to, adset_name=adset_name,
+                ad_name=ad_name, meta_only=meta_only, utm_source=utm_source, utm_medium=utm_medium,
+                utm_campaign=utm_campaign))
             effective_limit = min(limit, 10000)
             q = q.order('updated_at', desc=False, nullsfirst=False).order('created_at', desc=False)
             return q, effective_limit
