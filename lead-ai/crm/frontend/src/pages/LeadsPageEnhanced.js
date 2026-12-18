@@ -231,7 +231,7 @@ const QUALIFICATION_OPTIONS = [
   'BAMS','BUMS','BHMS','BSMS','BNYS',
   'BDS','MDS','BPT','MPT','PHARM D','OTHERS',
 ];
-const COMPANY_OPTIONS = ['MED', 'Others'];
+const COMPANY_OPTIONS = ['MED', 'Satish', 'Others'];
 
 // Leads table column visibility — user-configurable, saved to their account
 // (users.ui_preferences.leads_columns) so it follows them across devices.

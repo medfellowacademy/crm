@@ -106,7 +106,7 @@ class LeadCreate(BaseModel):
     status: Optional[LeadStatus] = LeadStatus.FRESH  # Allow custom status, default to Fresh
     assigned_to: Optional[str] = None
     qualification: Optional[str] = None  # Educational qualification, e.g. MBBS, MD, BDS
-    company: Optional[str] = None         # Company / brand: 'MED' or 'Others'
+    company: Optional[str] = None         # Company / brand: 'MED', 'Satish' or 'Others'
     follow_up_date: Optional[datetime] = None
     notes: Optional[str] = None  # Initial note content for imports
     utm_source: Optional[str] = None      # e.g. "google", "facebook"
@@ -152,7 +152,7 @@ class LeadUpdate(BaseModel):
     follow_up_date: Optional[datetime] = None
     assigned_to: Optional[str] = None
     qualification: Optional[str] = None  # Educational qualification, e.g. MBBS, MD, BDS
-    company: Optional[str] = None         # Company / brand: 'MED' or 'Others'
+    company: Optional[str] = None         # Company / brand: 'MED', 'Satish' or 'Others'
     actual_revenue: Optional[float] = None
     expected_revenue: Optional[float] = None
     registration_fees: Optional[float] = None

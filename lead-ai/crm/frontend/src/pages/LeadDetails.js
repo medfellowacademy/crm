@@ -780,7 +780,7 @@ const LeadDetails = () => {
                   ) : (
                     <Form.Item name="company" noStyle>
                       <Select style={{ width: '100%' }} allowClear placeholder="Select company">
-                        <Option value="MED">MED</Option>
+                        <Option value="MED">MED</Option><Option value="Satish">Satish</Option>
                         <Option value="Others">Others</Option>
                       </Select>
                     </Form.Item>
