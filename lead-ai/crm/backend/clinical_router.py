@@ -20,6 +20,7 @@ import rbac
 from auth import get_current_user
 from logger_config import logger
 from rbac import require_team_leader_up
+from schemas import HospitalStudentSession
 from sanitize import sanitize_text
 from supabase_data_layer import supabase_data
 
@@ -44,8 +45,11 @@ class TrainingBody(BaseModel):
     status: Literal["Ongoing", "Completed", "On Hold", "Dropped"] = "Ongoing"   # Ongoing = follow the dates
     notes: Optional[str] = None
     checklist: Optional[dict] = None         # {item in CHECKLIST: done}; None = leave as it is
+    branch_label: Optional[str] = None
+    required_hours: Optional[float] = Field(default=None, ge=0, le=10000)
+    sessions: Optional[list[HospitalStudentSession]] = Field(default=None, max_length=1000)   # the hours log
 
-    @field_validator("department", "supervisor", "notes", mode="before")
+    @field_validator("department", "supervisor", "notes", "branch_label", mode="before")
     @classmethod
     def _clean(cls, v):
         return sanitize_text(v, max_length=1000) if v else None
@@ -120,6 +124,7 @@ def student_row(lead: dict, records: list, today: date, courses: int = 1) -> dic
         "training": record, "training_status": status, "days_to_start": days, "fee_warning": warning,
         "checklist_done": sum(1 for k in CHECKLIST if ticked.get(k)) if record else None,
         "training_count": len(records),
+        "history": sorted(records, key=lambda r: str(r.get("start_date") or ""), reverse=True),
     }
 
 
@@ -172,7 +177,7 @@ def list_students(current_user: dict = Depends(get_current_user)):
         leads = payments.scoped_enrolled(rbac.lead_scope_names(current_user))
         courses = Counter(l.get("primary_lead_id") or l.get("id") for l in leads)
         records = _records(sorted({l["lead_id"] for l in leads if l.get("lead_id")}))
-        hospitals = (supabase_data.client.table("hospitals").select("id,name,city,country")
+        hospitals = (supabase_data.client.table("hospitals").select("id,name,city,country,locations,contact_person,contact_phone,contact_email")
                      .order("name").execute().data or [])
         return {
             "today": today.isoformat(),
@@ -193,8 +198,14 @@ def save_training(lead_id: str, body: TrainingBody, current_user: dict = Depends
     if body.end_date and body.end_date < body.start_date:
         raise HTTPException(status_code=400, detail="The end date is before the start date")
     data = body.model_dump(exclude={"id"}, mode="json")
-    if data.get("checklist") is None:
-        data.pop("checklist", None)
+    # not sent = leave what is stored
+    for key in ("checklist", "required_hours", "sessions"):
+        if data.get(key) is None:
+            data.pop(key, None)
+    if "branch_label" not in body.model_fields_set:
+        data.pop("branch_label", None)
+    if "sessions" in data:
+        data["completed_hours"] = round(sum(s["hours"] for s in data["sessions"]), 2)
     data["updated_at"] = datetime.utcnow().isoformat()
     table = supabase_data.client.table("hospital_students")
     if body.id:

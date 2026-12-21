@@ -3,34 +3,21 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   Table, Card, Row, Col, Input, Select, DatePicker, Tag, Button, Modal, Form, Space, Tabs, Statistic,
-  Typography, Progress, Alert, Popconfirm, Segmented, Checkbox, Tooltip, message,
+  Typography, Progress, Alert, Segmented, Tooltip, message,
 } from 'antd';
-import { DownloadOutlined, EditOutlined, MailOutlined, PlusOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons';
+import { DownloadOutlined, EditOutlined, MailOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { clinicalAPI, hospitalsAPI } from '../api/api';
+import { clinicalAPI } from '../api/api';
+import TrainingDrawer from '../components/clinical/TrainingDrawer';
+import { CHECKS, PAY, TRAINING_COLOR, day, duration } from '../components/clinical/shared';
 import { fmtBoth as fmt } from '../utils/finance';
 import EmailComposeModal from '../components/email/EmailComposeModal';
 import { escapeHtml } from '../components/email/emailHtml';
 
 const { Title, Text } = Typography;
 
-const PAY = {
-  paid: { label: 'Fully paid', color: 'green' },
-  partial: { label: 'Balance due', color: 'gold' },
-  overdue: { label: 'Overdue', color: 'red' },
-  not_started: { label: 'Nothing received', color: 'default' },
-};
-const TRAINING_COLOR = {
-  'Not scheduled': 'default', Upcoming: 'blue', Ongoing: 'processing', Completed: 'green',
-  'On Hold': 'orange', Dropped: 'red',
-};
-
-const CHECKS = [
-  ['passport', 'Passport'], ['visa', 'Visa'], ['licence', 'Medical licence'], ['flight', 'Flight'], ['stay', 'Stay'],
-];
 const FEE_WARNING = { overdue: 'Fees overdue', balance: 'Fees pending' };
 
-const day = (d) => (d ? dayjs(d).format('DD/MM/YYYY') : '—');
 // cards are narrow: lakh / crore keeps the figure on one line
 const short = (n) => {
   const v = Number(n) || 0;
@@ -40,14 +27,6 @@ const short = (n) => {
 };
 const monthName = (m) => dayjs(`${m}-01`).format('MMM YYYY');
 
-export const duration = (start, end) => {
-  if (!start || !end) return '—';
-  const days = dayjs(end).diff(dayjs(start), 'day') + 1;
-  if (days < 14) return `${days} day${days === 1 ? '' : 's'}`;
-  const weeks = Math.floor(days / 7);
-  const rest = days % 7;
-  return rest ? `${weeks} weeks ${rest} d` : `${weeks} weeks`;
-};
 
 const joiningLetter = (s) => {
   const t = s.training;
@@ -128,114 +107,6 @@ const downloadCsv = (rows) => {
   a.click();
   URL.revokeObjectURL(url);
 };
-
-function TrainingModal({ student, hospitals, onClose }) {
-  const qc = useQueryClient();
-  const [form] = Form.useForm();
-  const [newHospital, setNewHospital] = useState(null);
-  const t = student.training;
-
-  const done = (text) => {
-    message.success(text);
-    qc.invalidateQueries({ queryKey: ['clinical-training'] });
-    onClose();
-  };
-  const fail = (e) => message.error(typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not save');
-  const save = useMutation({
-    mutationFn: ({ checks, ...v }) => clinicalAPI.save(student.lead_id, {
-      ...v,
-      checklist: Object.fromEntries(CHECKS.map(([k]) => [k, (checks || []).includes(k)])),
-      id: t?.id,
-      start_date: v.start_date.format('YYYY-MM-DD'),
-      end_date: v.end_date ? v.end_date.format('YYYY-MM-DD') : null,
-    }),
-    onSuccess: () => done('Training saved'),
-    onError: fail,
-  });
-  const remove = useMutation({
-    mutationFn: () => clinicalAPI.remove(student.lead_id, t.id),
-    onSuccess: () => done('Training removed'),
-    onError: fail,
-  });
-  const addHospital = useMutation({
-    mutationFn: () => hospitalsAPI.create({ name: newHospital.name.trim(), country: newHospital.country.trim() }),
-    onSuccess: (res) => {
-      form.setFieldsValue({ hospital_id: res.data.id });
-      setNewHospital(null);
-      qc.invalidateQueries({ queryKey: ['clinical-training'] });
-    },
-    onError: fail,
-  });
-
-  const setWeeks = (weeks) => {
-    const start = form.getFieldValue('start_date');
-    if (start && weeks) form.setFieldsValue({ end_date: start.add(weeks * 7 - 1, 'day') });
-  };
-
-  return (
-    <Modal open title={`Clinical training: ${student.name}`} onCancel={onClose} okText="Save"
-      onOk={() => form.submit()} confirmLoading={save.isPending}>
-      <Form form={form} layout="vertical" onFinish={save.mutate}
-        initialValues={{
-          hospital_id: t?.hospital_id ?? undefined,
-          department: t?.department,
-          supervisor: t?.supervisor,
-          start_date: t?.start_date ? dayjs(t.start_date) : null,
-          end_date: t?.end_date ? dayjs(t.end_date) : null,
-          status: ['Completed', 'On Hold', 'Dropped'].includes(t?.status) ? t.status : 'Ongoing',
-          notes: t?.notes,
-          checks: CHECKS.filter(([k]) => t?.checklist?.[k]).map(([k]) => k),
-        }}>
-        <Form.Item label="Hospital" name="hospital_id">
-          <Select allowClear showSearch optionFilterProp="label" placeholder="Not decided yet"
-            options={hospitals.map((h) => ({ value: h.id, label: [h.name, h.city, h.country].filter(Boolean).join(', ') }))} />
-        </Form.Item>
-        {newHospital ? (
-          <Space.Compact block style={{ marginBottom: 16 }}>
-            <Input placeholder="Hospital name" value={newHospital.name} onChange={(e) => setNewHospital({ ...newHospital, name: e.target.value })} />
-            <Input placeholder="Country" value={newHospital.country} onChange={(e) => setNewHospital({ ...newHospital, country: e.target.value })} />
-            <Button type="primary" loading={addHospital.isPending} disabled={!newHospital.name.trim() || !newHospital.country.trim()}
-              onClick={() => addHospital.mutate()}>Add</Button>
-          </Space.Compact>
-        ) : (
-          <Button type="link" size="small" icon={<PlusOutlined />} style={{ padding: 0, marginTop: -12, marginBottom: 12 }}
-            onClick={() => setNewHospital({ name: '', country: '' })}>New hospital</Button>
-        )}
-        <Row gutter={12}>
-          <Col span={12}>
-            <Form.Item label="Coming on (start date)" name="start_date" rules={[{ required: true, message: 'Pick the start date' }]}>
-              <DatePicker style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="End date" name="end_date"><DatePicker style={{ width: '100%' }} /></Form.Item>
-          </Col>
-        </Row>
-        <Form.Item label="Or set the duration">
-          <Select placeholder="Weeks from the start date" onChange={setWeeks} allowClear
-            options={[1, 2, 4, 6, 8, 12, 24].map((w) => ({ value: w, label: `${w} week${w > 1 ? 's' : ''}` }))} />
-        </Form.Item>
-        <Row gutter={12}>
-          <Col span={12}><Form.Item label="Department" name="department"><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item label="Supervisor" name="supervisor"><Input /></Form.Item></Col>
-        </Row>
-        <Form.Item label="Status" name="status">
-          <Select options={[{ value: 'Ongoing', label: 'Automatic (from the dates)' },
-            { value: 'Completed', label: 'Completed' }, { value: 'On Hold', label: 'On Hold' }, { value: 'Dropped', label: 'Dropped' }]} />
-        </Form.Item>
-        <Form.Item label="Joining checklist (tick what is done)" name="checks">
-          <Checkbox.Group options={CHECKS.map(([value, label]) => ({ value, label }))} />
-        </Form.Item>
-        <Form.Item label="Notes (visa, travel, stay…)" name="notes"><Input.TextArea rows={2} /></Form.Item>
-      </Form>
-      {t && (
-        <Popconfirm title="Remove this training record?" onConfirm={() => remove.mutate()}>
-          <Button danger size="small" loading={remove.isPending}>Remove training</Button>
-        </Popconfirm>
-      )}
-    </Modal>
-  );
-}
 
 function BulkModal({ students, hospitals, onClose }) {
   const qc = useQueryClient();
@@ -402,7 +273,7 @@ export default function ClinicalTrainingPage() {
     { title: '', key: 'act', fixed: 'right', width: 130,
       render: (_, s) => (
         <Space size={4}>
-          <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(s)}>{s.training ? 'Edit' : 'Set'}</Button>
+          <Button size="small" icon={<EditOutlined />} onClick={() => setEditing({ leadId: s.lead_id })}>{s.training ? 'Edit' : 'Set'}</Button>
           {s.training && (
             <Tooltip title={s.email ? 'Email the joining letter' : 'No email address on this lead'}>
               <Button size="small" icon={<MailOutlined />} disabled={!s.email} aria-label="Email the joining letter"
@@ -533,7 +404,29 @@ export default function ClinicalTrainingPage() {
         <EmailComposeModal open onClose={() => setLetter(null)} leadId={letter.student.lead_id} initial={letter.initial}
           lead={{ full_name: letter.student.name, email: letter.student.email, course_interested: letter.student.course }} />
       )}
-      {editing && <TrainingModal student={editing} hospitals={data?.hospitals || []} onClose={() => setEditing(null)} />}
+      {editing && (() => {
+        const student = students.find((x) => x.lead_id === editing.leadId);
+        if (!student) return null;
+        const record = editing.recordId === 'new' ? null
+          : (student.history || []).find((r) => r.id === editing.recordId) || student.training;
+        const next = rows.find((x) => !x.training && x.lead_id !== student.lead_id);
+        return (
+          <TrainingDrawer key={`${student.lead_id}:${editing.recordId || 'current'}`} student={student} record={record}
+            hospitals={data?.hospitals || []} everyone={students} hasNext={!!next}
+            onClose={() => setEditing(null)}
+            onAddAnother={() => setEditing({ leadId: student.lead_id, recordId: 'new' })}
+            onEditRecord={(r) => setEditing({ leadId: student.lead_id, recordId: r.id })}
+            onSaved={(saved, then) => {
+              if (then === 'next' && next) { setEditing({ leadId: next.lead_id }); return; }
+              setEditing(null);
+              if (then === 'letter') {
+                const hospitalName = (data?.hospitals || []).find((h) => h.id === saved.hospital_id)?.name || '';
+                const done = { ...student, hospitalName, training: saved };
+                setLetter({ student: done, initial: joiningLetter(done) });
+              }
+            }} />
+        );
+      })()}
     </div>
   );
 }

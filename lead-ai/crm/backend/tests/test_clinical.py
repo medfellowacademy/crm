@@ -107,3 +107,13 @@ def test_arrival_reminders_have_separate_ids_for_30_and_7_days(monkeypatch):
     monkeypatch.setattr(cr.payments, "scoped_enrolled", lambda s: [{"lead_id": k, "id": i, "full_name": k} for i, k in enumerate("ABC")])
     notes = cr.arrival_notifications(None, TODAY)
     assert [(n["lead_name"], n["type"]) for n in notes] == [("A", "arrival_7"), ("B", "arrival_30")]
+
+
+def test_hours_log_is_totalled_and_left_alone_when_not_sent(monkeypatch):
+    log = []
+    monkeypatch.setattr(cr.payments, "_get_lead", lambda *a: {"lead_id": "L1", "full_name": "A", "status": "Enrolled"})
+    monkeypatch.setattr(cr.supabase_data, "client", SimpleNamespace(table=lambda n: Table(log)), raising=False)
+    cr.save_training("L1", cr.TrainingBody(start_date="2027-01-01", sessions=[{"hours": 6}, {"hours": 2.5}]), {})
+    assert log[-1]["completed_hours"] == 8.5
+    cr.save_training("L1", cr.TrainingBody(start_date="2027-01-01"), {})
+    assert not {"sessions", "completed_hours", "required_hours", "checklist", "branch_label"} & set(log[-1])
