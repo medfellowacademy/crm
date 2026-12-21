@@ -3,12 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   Table, Card, Row, Col, Input, Select, DatePicker, Tag, Button, Modal, Form, Space, Tabs, Statistic,
-  Typography, Progress, Alert, Popconfirm, Segmented, message,
+  Typography, Progress, Alert, Popconfirm, Segmented, Checkbox, Tooltip, message,
 } from 'antd';
-import { DownloadOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { DownloadOutlined, EditOutlined, MailOutlined, PlusOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { clinicalAPI, hospitalsAPI } from '../api/api';
 import { fmtBoth as fmt } from '../utils/finance';
+import EmailComposeModal from '../components/email/EmailComposeModal';
+import { escapeHtml } from '../components/email/emailHtml';
 
 const { Title, Text } = Typography;
 
@@ -22,6 +24,11 @@ const TRAINING_COLOR = {
   'Not scheduled': 'default', Upcoming: 'blue', Ongoing: 'processing', Completed: 'green',
   'On Hold': 'orange', Dropped: 'red',
 };
+
+const CHECKS = [
+  ['passport', 'Passport'], ['visa', 'Visa'], ['licence', 'Medical licence'], ['flight', 'Flight'], ['stay', 'Stay'],
+];
+const FEE_WARNING = { overdue: 'Fees overdue', balance: 'Fees pending' };
 
 const day = (d) => (d ? dayjs(d).format('DD/MM/YYYY') : '—');
 // cards are narrow: lakh / crore keeps the figure on one line
@@ -42,6 +49,28 @@ export const duration = (start, end) => {
   return rest ? `${weeks} weeks ${rest} d` : `${weeks} weeks`;
 };
 
+const joiningLetter = (s) => {
+  const t = s.training;
+  const rows = [
+    ['Course', s.course],
+    ['Hospital', s.hospitalName || 'To be confirmed'],
+    ['Department', t.department],
+    ['Start date', day(t.start_date)],
+    ['End date', t.end_date ? day(t.end_date) : null],
+    ['Duration', t.end_date ? duration(t.start_date, t.end_date) : null],
+    ['Supervisor', t.supervisor],
+  ].filter(([, v]) => v);
+  const missing = CHECKS.filter(([k]) => !t.checklist?.[k]).map(([, label]) => label);
+  return {
+    subject: `Your clinical training starts on ${day(t.start_date)}`,
+    html: `<p>Dear ${escapeHtml(s.name || 'Doctor')},</p>`
+      + '<p>We are pleased to confirm your clinical training with MedFellow Academy. The details are below.</p>'
+      + `<ul>${rows.map(([k, v]) => `<li><strong>${k}:</strong> ${escapeHtml(String(v))}</li>`).join('')}</ul>`
+      + (missing.length ? `<p>Please send or confirm the following before you travel: ${missing.join(', ')}.</p>` : '')
+      + '<p>Please reply to this email if you have any questions.</p><p>Regards,<br/>{counselor}<br/>MedFellow Academy</p>',
+  };
+};
+
 // Every filter in one place: the figures, the tables and the option counts all use it.
 const FILTERS = [
   { key: 'month', label: 'Enrolled month', of: (s) => (s.enroll_date || '').slice(0, 7), text: monthName },
@@ -51,6 +80,8 @@ const FILTERS = [
   { key: 'training', label: 'Training status', of: (s) => s.training_status },
   { key: 'payment', label: 'Payment status', of: (s) => s.payment_status, text: (v) => PAY[v]?.label || v },
   { key: 'counselor', label: 'Counselor', of: (s) => s.counselor },
+  { key: 'warning', label: 'Fee warning', of: (s) => (s.fee_warning ? FEE_WARNING[s.fee_warning] : 'No warning') },
+  { key: 'joining', label: 'Joining checklist', of: (s) => (s.checklist_done == null ? 'No training yet' : s.checklist_done === CHECKS.length ? 'Ready' : 'Not ready') },
 ];
 const valueOf = (f, s) => f.of(s) || 'Not set';
 
@@ -111,8 +142,9 @@ function TrainingModal({ student, hospitals, onClose }) {
   };
   const fail = (e) => message.error(typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not save');
   const save = useMutation({
-    mutationFn: (v) => clinicalAPI.save(student.lead_id, {
+    mutationFn: ({ checks, ...v }) => clinicalAPI.save(student.lead_id, {
       ...v,
+      checklist: Object.fromEntries(CHECKS.map(([k]) => [k, (checks || []).includes(k)])),
       id: t?.id,
       start_date: v.start_date.format('YYYY-MM-DD'),
       end_date: v.end_date ? v.end_date.format('YYYY-MM-DD') : null,
@@ -152,6 +184,7 @@ function TrainingModal({ student, hospitals, onClose }) {
           end_date: t?.end_date ? dayjs(t.end_date) : null,
           status: ['Completed', 'On Hold', 'Dropped'].includes(t?.status) ? t.status : 'Ongoing',
           notes: t?.notes,
+          checks: CHECKS.filter(([k]) => t?.checklist?.[k]).map(([k]) => k),
         }}>
         <Form.Item label="Hospital" name="hospital_id">
           <Select allowClear showSearch optionFilterProp="label" placeholder="Not decided yet"
@@ -190,6 +223,9 @@ function TrainingModal({ student, hospitals, onClose }) {
           <Select options={[{ value: 'Ongoing', label: 'Automatic (from the dates)' },
             { value: 'Completed', label: 'Completed' }, { value: 'On Hold', label: 'On Hold' }, { value: 'Dropped', label: 'Dropped' }]} />
         </Form.Item>
+        <Form.Item label="Joining checklist (tick what is done)" name="checks">
+          <Checkbox.Group options={CHECKS.map(([value, label]) => ({ value, label }))} />
+        </Form.Item>
         <Form.Item label="Notes (visa, travel, stay…)" name="notes"><Input.TextArea rows={2} /></Form.Item>
       </Form>
       {t && (
@@ -197,6 +233,50 @@ function TrainingModal({ student, hospitals, onClose }) {
           <Button danger size="small" loading={remove.isPending}>Remove training</Button>
         </Popconfirm>
       )}
+    </Modal>
+  );
+}
+
+function BulkModal({ students, hospitals, onClose }) {
+  const qc = useQueryClient();
+  const [form] = Form.useForm();
+  const save = useMutation({
+    mutationFn: (v) => clinicalAPI.saveMany({
+      ...v,
+      lead_ids: students.map((s) => s.lead_id),
+      start_date: v.start_date.format('YYYY-MM-DD'),
+      end_date: v.end_date ? v.end_date.format('YYYY-MM-DD') : null,
+    }),
+    onSuccess: (res) => {
+      message.success(`Training set for ${res.data.saved} doctor(s)${res.data.skipped ? `, ${res.data.skipped} skipped` : ''}`);
+      qc.invalidateQueries({ queryKey: ['clinical-training'] });
+      onClose(true);
+    },
+    onError: (e) => message.error(typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not save'),
+  });
+  return (
+    <Modal open title={`Set training for ${students.length} doctor(s)`} onCancel={() => onClose(false)} okText="Save for all"
+      onOk={() => form.submit()} confirmLoading={save.isPending}>
+      <Alert type="info" showIcon style={{ marginBottom: 12 }}
+        message="Anyone who already has an open training gets it updated with what you fill in here. Empty fields are left as they are." />
+      <Form form={form} layout="vertical" onFinish={save.mutate}>
+        <Form.Item label="Hospital" name="hospital_id">
+          <Select allowClear showSearch optionFilterProp="label" placeholder="Leave as it is"
+            options={hospitals.map((h) => ({ value: h.id, label: [h.name, h.city, h.country].filter(Boolean).join(', ') }))} />
+        </Form.Item>
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item label="Start date" name="start_date" rules={[{ required: true, message: 'Pick the start date' }]}>
+              <DatePicker style={{ width: '100%' }} />
+            </Form.Item>
+          </Col>
+          <Col span={12}><Form.Item label="End date" name="end_date"><DatePicker style={{ width: '100%' }} /></Form.Item></Col>
+        </Row>
+        <Row gutter={12}>
+          <Col span={12}><Form.Item label="Department" name="department"><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item label="Supervisor" name="supervisor"><Input /></Form.Item></Col>
+        </Row>
+      </Form>
     </Modal>
   );
 }
@@ -230,6 +310,9 @@ export default function ClinicalTrainingPage() {
   const [tab, setTab] = useState('students');
   const [arrivalView, setArrivalView] = useState('Upcoming');
   const [editing, setEditing] = useState(null);
+  const [ticked, setTicked] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [letter, setLetter] = useState(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['clinical-training'],
@@ -246,6 +329,9 @@ export default function ClinicalTrainingPage() {
   const today = dayjs(data?.today);
   const arriving = rows.filter((s) => s.training_status === 'Upcoming' && dayjs(s.training.start_date).diff(today, 'day') <= 30).length;
   const ongoing = rows.filter((s) => s.training_status === 'Ongoing').length;
+  const warned = rows.filter((s) => s.fee_warning).length;
+  // only doctors still shown by the filters can be changed together
+  const chosen = rows.filter((s) => ticked.includes(s.lead_id));
 
   // each list counts under all the OTHER filters, so it only offers choices that return something
   const options = (f) => {
@@ -291,6 +377,11 @@ export default function ClinicalTrainingPage() {
           <Tag color={PAY[s.payment_status]?.color}>{PAY[s.payment_status]?.label}</Tag>
           <div style={{ fontSize: 12 }}>{fmt(s.collected)} of {fmt(s.total)}</div>
           {s.balance > 0 && <div style={{ fontSize: 12, color: s.overdue > 0 ? '#cf1322' : '#d48806' }}>Balance {fmt(s.balance)}</div>}
+          {s.fee_warning && (
+            <Tag icon={<WarningOutlined />} color={s.fee_warning === 'overdue' ? 'error' : 'warning'} style={{ marginTop: 4 }}>
+              Collect before training
+            </Tag>
+          )}
         </>
       ) },
     { title: 'Next due', key: 'next', width: 120,
@@ -302,9 +393,24 @@ export default function ClinicalTrainingPage() {
         {s.training?.end_date && <div><Text type="secondary" style={{ fontSize: 12 }}>to {day(s.training.end_date)}</Text></div>}</>) },
     { title: 'Hospital', key: 'hospital', width: 160, render: (_, s) => s.hospitalName || '—' },
     { title: 'Training', dataIndex: 'training_status', width: 120, render: (v) => <Tag color={TRAINING_COLOR[v]}>{v}</Tag> },
+    { title: 'Checklist', key: 'checks', width: 100,
+      render: (_, s) => (s.checklist_done == null ? '—' : (
+        <Tooltip title={CHECKS.filter(([k]) => !s.training.checklist?.[k]).map(([, l]) => l).join(', ') || 'All done'}>
+          <Tag color={s.checklist_done === CHECKS.length ? 'green' : 'default'}>{s.checklist_done}/{CHECKS.length}</Tag>
+        </Tooltip>)) },
     { title: 'Counselor', dataIndex: 'counselor', width: 130 },
-    { title: '', key: 'act', fixed: 'right', width: 90,
-      render: (_, s) => <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(s)}>{s.training ? 'Edit' : 'Set'}</Button> },
+    { title: '', key: 'act', fixed: 'right', width: 130,
+      render: (_, s) => (
+        <Space size={4}>
+          <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(s)}>{s.training ? 'Edit' : 'Set'}</Button>
+          {s.training && (
+            <Tooltip title={s.email ? 'Email the joining letter' : 'No email address on this lead'}>
+              <Button size="small" icon={<MailOutlined />} disabled={!s.email} aria-label="Email the joining letter"
+                onClick={() => setLetter({ student: s, initial: joiningLetter(s) })} />
+            </Tooltip>
+          )}
+        </Space>
+      ) },
   ];
 
   const summaryColumns = (first) => [
@@ -332,6 +438,7 @@ export default function ClinicalTrainingPage() {
     { title: 'Received', value: short(sum.collected), sub: `of ${short(sum.fee)}` },
     { title: 'Training not set', value: sum.students - sum.scheduled },
     { title: 'Coming in 30 days', value: arriving },
+    { title: 'Fee warnings', value: warned, color: warned ? '#cf1322' : undefined },
     { title: 'In training now', value: ongoing },
   ];
 
@@ -360,7 +467,7 @@ export default function ClinicalTrainingPage() {
 
       <Row gutter={[12, 12]} style={{ marginTop: 12 }}>
         {cards.map((c) => (
-          <Col xs={12} sm={8} md={6} xxl={3} key={c.title}>
+          <Col flex="1 1 170px" key={c.title}>
             <Card size="small" loading={isLoading} style={{ height: '100%' }}>
               <Statistic title={c.title} value={c.value} valueStyle={{ fontSize: 20, color: c.color }} />
               {c.sub && <Text type="secondary" style={{ fontSize: 12 }}>{c.sub}</Text>}
@@ -372,9 +479,18 @@ export default function ClinicalTrainingPage() {
       <Card style={{ marginTop: 12 }}>
         <Tabs activeKey={tab} onChange={setTab} items={[
           { key: 'students', label: `Students (${rows.length})`, children: (
-            <Table rowKey="lead_id" size="small" loading={isLoading} dataSource={rows} columns={studentColumns}
-              scroll={{ x: 1600 }} pagination={{ defaultPageSize: 25, showSizeChanger: true }}
-              expandable={{ expandedRowRender: (s) => <Schedule s={s} /> }} />
+            <>
+              {chosen.length > 0 && (
+                <Space style={{ marginBottom: 12 }}>
+                  <Button type="primary" icon={<TeamOutlined />} onClick={() => setBulkOpen(true)}>Set training for {chosen.length} selected</Button>
+                  <Button onClick={() => setTicked([])}>Clear selection</Button>
+                </Space>
+              )}
+              <Table rowKey="lead_id" size="small" loading={isLoading} dataSource={rows} columns={studentColumns}
+                scroll={{ x: 1750 }} pagination={{ defaultPageSize: 25, showSizeChanger: true, pageSizeOptions: [25, 50, 100, 300] }}
+                rowSelection={{ selectedRowKeys: ticked, onChange: setTicked, preserveSelectedRowKeys: true }}
+                expandable={{ expandedRowRender: (s) => <Schedule s={s} /> }} />
+            </>
           ) },
           { key: 'months', label: 'Month-wise enrollments', children: (
             <Table size="small" loading={isLoading} dataSource={months} pagination={false} scroll={{ x: 900 }}
@@ -409,6 +525,14 @@ export default function ClinicalTrainingPage() {
         ]} />
       </Card>
 
+      {bulkOpen && (
+        <BulkModal students={chosen} hospitals={data?.hospitals || []}
+          onClose={(saved) => { setBulkOpen(false); if (saved) setTicked([]); }} />
+      )}
+      {letter && (
+        <EmailComposeModal open onClose={() => setLetter(null)} leadId={letter.student.lead_id} initial={letter.initial}
+          lead={{ full_name: letter.student.name, email: letter.student.email, course_interested: letter.student.course }} />
+      )}
       {editing && <TrainingModal student={editing} hospitals={data?.hospitals || []} onClose={() => setEditing(null)} />}
     </div>
   );

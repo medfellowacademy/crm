@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
+import { CalendarClock,
   Bell,
   BellDot,
   MessageCircle,
@@ -105,6 +105,8 @@ const SmartNotifications = () => {
       monthly_digest: Sparkles,
       emi_overdue: CreditCard,
       emi_due: Clock,
+      arrival_30: CalendarClock,
+      arrival_7: CalendarClock,
       followup_today: Phone,
       new_lead: UserPlus,
       first_response_late: Clock,

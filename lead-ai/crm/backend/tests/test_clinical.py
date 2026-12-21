@@ -55,3 +55,55 @@ def test_saving_adds_a_record_for_the_doctor_and_refuses_bad_input(monkeypatch):
     lead["status"] = "Hot"
     with pytest.raises(HTTPException):
         cr.save_training("L1", body, {})
+
+
+def test_fee_warning_only_for_people_about_to_travel_and_checklist_counts():
+    lead = {"lead_id": "L1", "status": "Enrolled", "actual_revenue": 100, "registration_fees": 20, "emi_details": []}
+    soon = [{"id": 1, "start_date": "2027-01-05", "status": "Ongoing", "checklist": {"visa": True, "passport": True, "stay": False}}]
+    row = cr.student_row(lead, soon, TODAY)
+    assert row["fee_warning"] == "balance" and row["days_to_start"] == 15 and row["checklist_done"] == 2
+    assert cr.student_row(lead, [{"id": 1, "start_date": "2027-06-01", "status": "Ongoing"}], TODAY)["fee_warning"] is None
+    assert cr.student_row({**lead, "registration_fees": 100}, soon, TODAY)["fee_warning"] is None
+    assert cr.TrainingBody(start_date="2027-01-01", checklist={"visa": 1, "junk": 1}).checklist == {
+        "passport": False, "visa": True, "licence": False, "flight": False, "stay": False}
+
+
+class Students:
+    def __init__(self, rows):
+        self.rows, self.inserted, self.updated, self._patch = rows, [], [], None
+
+    def table(self, name): return self
+    def select(self, *a): return self
+    def in_(self, *a): return self
+    def order(self, *a): return self
+    def gte(self, *a): return self
+    def lte(self, *a): return self
+    def update(self, d): self._patch = d; return self
+    def insert(self, d): self.inserted += d; return self
+    def eq(self, c, v):
+        if self._patch is not None:
+            self.updated.append((v, self._patch))
+            self._patch = None
+        return self
+    def execute(self): return SimpleNamespace(data=list(self.rows))
+
+
+def test_bulk_updates_open_trainings_adds_the_rest_and_skips_strangers(monkeypatch):
+    db = Students([{"id": 5, "lead_id": "A", "start_date": "2027-01-01", "end_date": "2027-01-10", "status": "Ongoing"}])
+    monkeypatch.setattr(cr.supabase_data, "client", db, raising=False)
+    monkeypatch.setattr(cr.payments, "scoped_enrolled", lambda s: [{"lead_id": "A", "full_name": "Dr A"}, {"lead_id": "B", "full_name": "Dr B"}])
+    monkeypatch.setattr(cr.rbac, "lead_scope_names", lambda u: None)
+    out = cr.save_many(cr.BulkBody(lead_ids=["A", "B", "Z"], start_date="2027-02-01"), {"full_name": "Ops"})
+    assert out == {"saved": 2, "skipped": 1}
+    assert db.updated[0][0] == 5 and db.updated[0][1]["end_date"] is None and "hospital_id" not in db.updated[0][1]
+    assert [r["lead_id"] for r in db.inserted] == ["B"]
+
+
+def test_arrival_reminders_have_separate_ids_for_30_and_7_days(monkeypatch):
+    db = Students([{"lead_id": "A", "start_date": "2026-12-26", "status": "Ongoing"},
+                   {"lead_id": "B", "start_date": "2027-01-15", "status": "Ongoing"},
+                   {"lead_id": "C", "start_date": "2026-12-25", "status": "Dropped"}])
+    monkeypatch.setattr(cr.supabase_data, "client", db, raising=False)
+    monkeypatch.setattr(cr.payments, "scoped_enrolled", lambda s: [{"lead_id": k, "id": i, "full_name": k} for i, k in enumerate("ABC")])
+    notes = cr.arrival_notifications(None, TODAY)
+    assert [(n["lead_name"], n["type"]) for n in notes] == [("A", "arrival_7"), ("B", "arrival_30")]

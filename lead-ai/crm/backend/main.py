@@ -3824,6 +3824,14 @@ def _compute_raw_notifications(scope_names: Optional[list] = None) -> list:
     except Exception as e:
         logger.warning(f"EMI notifications unavailable: {e}")
 
+    # Clinical training arrivals: 30 days and 7 days before the start date.
+    try:
+        import clinical_router as _clin
+        import payments_analytics as _pa2
+        notifications.extend(_clin.arrival_notifications(scope_names, _pa2.today_ist()))
+    except Exception as e:
+        logger.warning(f"arrival notifications unavailable: {e}")
+
     # Monthly digest — in the first 3 days of a month, surface last month's
     # headline numbers (same scope as everything else here) with a pointer to
     # Consolidated Reports. In-CRM only, no email/WhatsApp.
@@ -3900,7 +3908,10 @@ def get_notifications(current_user: dict = Depends(get_current_user)):
             n["description"] = n["message"]
             n["createdAt"] = n.get("event_time") or now.isoformat()
             n["readAt"] = state.get('read_at') if state else None
-            if n.get("lead_string_id"):
+            if str(n["type"]).startswith("arrival_") and (current_user.get("role") != "Counselor"):
+                n["actionUrl"] = "/clinical-training"
+                n["actionLabel"] = "Open Clinical Training"
+            elif n.get("lead_string_id"):
                 n["actionUrl"] = f"/leads/{n['lead_string_id']}"
                 n["actionLabel"] = "View Lead"
             elif n["type"] == "monthly_digest":

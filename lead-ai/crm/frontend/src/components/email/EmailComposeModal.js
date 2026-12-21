@@ -67,13 +67,14 @@ function BatchProgress({ batchId, queued, skipped, onClose }) {
   );
 }
 
-function Compose({ lead, leadId, leadIds, onClose }) {
+function Compose({ lead, leadId, leadIds, initial, onClose }) {
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const bulk = Array.isArray(leadIds);
+  // a prepared letter (`initial`) is written fresh each time, so it is never saved as a draft
   const draftId = bulk ? 'bulk' : leadId;
-  const draft = useMemo(() => readDraft(draftId), [draftId]);
+  const draft = useMemo(() => initial || readDraft(draftId), [draftId, initial]);
   const [subject, setSubject] = useState(draft?.subject || '');
   const [html, setHtml] = useState(draft?.html || '');
   const [files, setFiles] = useState([]);
@@ -99,7 +100,7 @@ function Compose({ lead, leadId, leadIds, onClose }) {
   const recipients = bulk ? (p?.eligible || 0) : 1;
 
   // Keep a draft so closing the window by accident loses nothing.
-  useEffect(() => { writeDraft(draftId, subject || html ? { subject, html } : null); }, [draftId, subject, html]);
+  useEffect(() => { if (!initial) writeDraft(draftId, subject || html ? { subject, html } : null); }, [draftId, subject, html, initial]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['email-account'] });
@@ -117,7 +118,7 @@ function Compose({ lead, leadId, leadIds, onClose }) {
       const x = payload();
       return leadsAPI.sendEmail(leadId, x.subject, x.body, x.body_html, { attachments: x.attachments, track: x.track }).then((r) => r.data);
     },
-    onSuccess: (d) => { message.success(`Email sent to ${d.to}`); writeDraft(draftId, null); refresh(); onClose(); },
+    onSuccess: (d) => { message.success(`Email sent to ${d.to}`); if (!initial) writeDraft(draftId, null); refresh(); onClose(); },
     onError: (e) => message.error(errorText(e, 'The email could not be sent')),
   });
   const schedule = useMutation({
@@ -251,7 +252,7 @@ function Compose({ lead, leadId, leadIds, onClose }) {
             <AttachmentPicker value={files} onChange={setFiles} onInsertLink={insertLink} />
           </div>
           <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 6 }}>
-            {'{name}'}, {'{course}'} and {'{counselor}'} are filled in for each lead when the email is sent. Draft saved automatically.
+            {'{name}'}, {'{course}'} and {'{counselor}'} are filled in for each lead when the email is sent.{initial ? '' : ' Draft saved automatically.'}
           </Text>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4, flexWrap: 'wrap', gap: 8 }}>
@@ -350,7 +351,7 @@ function SentTab({ leadId }) {
 }
 
 /** Compose, send or schedule an email to one lead, or (with `leadIds`) to many leads at once. */
-export default function EmailComposeModal({ open, onClose, lead, leadId, leadIds }) {
+export default function EmailComposeModal({ open, onClose, lead, leadId, leadIds, initial }) {
   const bulk = Array.isArray(leadIds);
   const scheduled = useQuery({ queryKey: ['email-scheduled', leadId], queryFn: () => emailAPI.scheduled(leadId).then((r) => r.data.scheduled), enabled: !!open && !bulk && !!leadId, staleTime: 30000 });
   const pending = (scheduled.data || []).filter((s) => s.status === 'pending').length;
@@ -359,7 +360,7 @@ export default function EmailComposeModal({ open, onClose, lead, leadId, leadIds
       open={open} onCancel={onClose} footer={null} width={1040} destroyOnClose style={{ top: 32 }}>
       {open && (bulk ? <Compose leadIds={leadIds} onClose={onClose} /> : (
         <Tabs items={[
-          { key: 'compose', label: 'Compose', children: <Compose lead={lead} leadId={leadId} onClose={onClose} /> },
+          { key: 'compose', label: 'Compose', children: <Compose lead={lead} leadId={leadId} initial={initial} onClose={onClose} /> },
           { key: 'scheduled', label: <span>Scheduled{pending ? <Tag color="blue" style={{ marginLeft: 6 }}>{pending}</Tag> : null}</span>, children: <ScheduledTab leadId={leadId} /> },
           { key: 'sent', label: 'Sent', children: <SentTab leadId={leadId} /> },
         ]} />
