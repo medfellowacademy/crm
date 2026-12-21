@@ -136,6 +136,7 @@ from payroll_router import router as payroll_router
 from calls_router import router as calls_router
 from enrollments_router import router as enrollments_router
 from invoices_router import router as invoices_router
+from clinical_router import router as clinical_router
 import lead_summary
 import email_router as email_router_mod
 from email_router import router as email_router
@@ -799,6 +800,7 @@ app.include_router(payroll_router)
 app.include_router(calls_router)
 app.include_router(enrollments_router)
 app.include_router(invoices_router)
+app.include_router(clinical_router)
 app.include_router(email_router)
 app.include_router(sheets_router)
 app.include_router(mbg_router)

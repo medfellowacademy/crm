@@ -1,0 +1,149 @@
+"""
+Operations -> Clinical Training: every enrolled doctor with their payment position and clinical training
+(hospital, dates, status).
+
+Money comes from the same records and maths as the Payments page. Training records live in `hospital_students`
+(the table behind the Hospitals page), linked to the doctor by `lead_id`, so both pages show the same thing.
+Scoped like leads: Manager/Team Leader -> their reporting subtree, Super Admin -> everyone.
+"""
+
+from collections import Counter
+from datetime import date, datetime
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, field_validator
+
+import payments_analytics as pa
+import payments_router as payments
+import rbac
+from auth import get_current_user
+from logger_config import logger
+from rbac import require_team_leader_up
+from sanitize import sanitize_text
+from supabase_data_layer import supabase_data
+
+router = APIRouter(prefix="/api/clinical-training", tags=["clinical-training"],
+                   dependencies=[Depends(require_team_leader_up)])
+
+# stored statuses that are decided by a person; otherwise the dates decide
+_MANUAL = ("Completed", "On Hold", "Dropped")
+
+
+class TrainingBody(BaseModel):
+    id: Optional[int] = None                 # set = change that record, else add one
+    hospital_id: Optional[int] = None        # may be decided later
+    department: Optional[str] = None
+    supervisor: Optional[str] = None
+    start_date: date
+    end_date: Optional[date] = None
+    status: Literal["Ongoing", "Completed", "On Hold", "Dropped"] = "Ongoing"   # Ongoing = follow the dates
+    notes: Optional[str] = None
+
+    @field_validator("department", "supervisor", "notes", mode="before")
+    @classmethod
+    def _clean(cls, v):
+        return sanitize_text(v, max_length=1000) if v else None
+
+
+def training_status(record: Optional[dict], today: date) -> str:
+    if not record:
+        return "Not scheduled"
+    if record.get("status") in _MANUAL:
+        return record["status"]
+    start, end = pa.parse_day(record.get("start_date")), pa.parse_day(record.get("end_date"))
+    if not start:
+        return "Not scheduled"
+    if start > today:
+        return "Upcoming"
+    if end and end < today:
+        return "Completed"
+    return "Ongoing"
+
+
+def current_record(records: list) -> Optional[dict]:
+    """The record that describes a doctor now: the newest start date among those not dropped."""
+    live = [r for r in records if r.get("status") != "Dropped"] or records
+    return max(live, key=lambda r: (str(r.get("start_date") or ""), r.get("id") or 0), default=None)
+
+
+def student_row(lead: dict, records: list, today: date, courses: int = 1) -> dict:
+    money = pa.finance_for(lead, today)
+    emis = pa.emis_of(lead)
+    schedule = [{"label": pa.instalment_label(emis, i), "date": str(e.get("date") or "")[:10],
+                 "amount": pa._num(e.get("amount")),
+                 "status": "overdue" if pa.is_overdue(e, today) else (e.get("status") or "pending"),
+                 "paid_date": str(e.get("paid_date") or "")[:10] or None}
+                for i, e in enumerate(emis)]
+    coming = sorted((s for s, e in zip(schedule, emis) if pa.is_open(e) and s["date"]), key=lambda s: s["date"])
+    record = current_record(records)
+    return {
+        "lead_id": lead.get("lead_id"), "name": lead.get("full_name"), "phone": lead.get("phone"),
+        "email": lead.get("email"), "country": lead.get("country"), "course": lead.get("course_interested"),
+        "counselor": lead.get("assigned_to"), "company": lead.get("company"),
+        "enroll_date": str(lead.get("enroll_date") or lead.get("enrolled_at") or "")[:10] or None,
+        "total": money["total"], "collected": money["collected"], "balance": money["balance"],
+        "overdue": money["overdue"], "payment_status": money["status"], "schedule": schedule,
+        "next_due": coming[0] if coming else None, "course_count": courses,
+        "training": record, "training_status": training_status(record, today),
+        "training_count": len(records),
+    }
+
+
+def _records(lead_ids: list) -> dict:
+    out: dict = {}
+    for i in range(0, len(lead_ids), 100):
+        rows = (supabase_data.client.table("hospital_students").select("*")
+                .in_("lead_id", lead_ids[i:i + 100]).order("id").execute().data or [])
+        for r in rows:
+            out.setdefault(r["lead_id"], []).append(r)
+    return out
+
+
+@router.get("")
+def list_students(current_user: dict = Depends(get_current_user)):
+    try:
+        today = pa.today_ist()
+        leads = payments.scoped_enrolled(rbac.lead_scope_names(current_user))
+        courses = Counter(l.get("primary_lead_id") or l.get("id") for l in leads)
+        records = _records(sorted({l["lead_id"] for l in leads if l.get("lead_id")}))
+        hospitals = (supabase_data.client.table("hospitals").select("id,name,city,country")
+                     .order("name").execute().data or [])
+        return {
+            "today": today.isoformat(),
+            "hospitals": hospitals,
+            "students": [student_row(l, records.get(l.get("lead_id"), []), today,
+                                     courses[l.get("primary_lead_id") or l.get("id")]) for l in leads],
+        }
+    except Exception as e:
+        logger.error(f"clinical training list error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load clinical training")
+
+
+@router.put("/{lead_id}")
+def save_training(lead_id: str, body: TrainingBody, current_user: dict = Depends(get_current_user)):
+    lead = payments._get_lead(lead_id, current_user)          # 404 outside the caller's scope
+    if lead.get("status") != "Enrolled":
+        raise HTTPException(status_code=400, detail="Training can be set only for enrolled doctors")
+    if body.end_date and body.end_date < body.start_date:
+        raise HTTPException(status_code=400, detail="The end date is before the start date")
+    data = body.model_dump(exclude={"id"}, mode="json")
+    data["updated_at"] = datetime.utcnow().isoformat()
+    table = supabase_data.client.table("hospital_students")
+    if body.id:
+        found = table.select("id").eq("id", body.id).eq("lead_id", lead_id).limit(1).execute().data
+        if not found:
+            raise HTTPException(status_code=404, detail="Training record not found")
+        res = supabase_data.client.table("hospital_students").update(data).eq("id", body.id).execute()
+    else:
+        data.update({"lead_id": lead_id, "full_name": lead.get("full_name") or lead_id, "email": lead.get("email"),
+                     "phone": lead.get("phone"), "created_by": current_user.get("full_name")})
+        res = table.insert(data).execute()
+    return res.data[0] if res.data else {}
+
+
+@router.delete("/{lead_id}/{record_id}")
+def remove_training(lead_id: str, record_id: int, current_user: dict = Depends(get_current_user)):
+    payments._get_lead(lead_id, current_user)
+    supabase_data.client.table("hospital_students").delete().eq("id", record_id).eq("lead_id", lead_id).execute()
+    return {"ok": True}

@@ -9,6 +9,7 @@ const RoleBasedDashboard  = lazy(() => import('./pages/RoleBasedDashboard'));
 const LeadsPageEnhanced   = lazy(() => import('./pages/LeadsPageEnhanced'));
 const LeadDetails         = lazy(() => import('./pages/LeadDetails'));
 const HospitalsPage       = lazy(() => import('./pages/HospitalsPage'));
+const ClinicalTrainingPage       = lazy(() => import('./pages/ClinicalTrainingPage'));
 const CoursesPageEnhanced = lazy(() => import('./pages/CoursesPageEnhanced'));
 const AnalyticsPage       = lazy(() => import('./pages/AnalyticsPage'));
 const UsersPage           = lazy(() => import('./pages/UsersPage'));
@@ -120,6 +121,7 @@ function AppRoutes() {
                     <Route path="/activity" element={<ActivityReportsPage />} />
                     <Route path="/lead-analysis" element={<LeadAnalysisPage />} />
                     <Route path="/analytics" element={<AnalyticsPage />} />
+                    <Route path="/clinical-training" element={<ClinicalTrainingPage />} />
                     <Route path="/hospitals" element={<HospitalsPage />} />
                     <Route path="/courses" element={<CoursesPageEnhanced />} />
                     <Route path="/users" element={<UsersPage />} />

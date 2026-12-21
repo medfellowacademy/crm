@@ -255,6 +255,13 @@ export const hospitalsAPI = {
   unlinkLead: (id, leadId) => api.delete(`/api/hospitals/${id}/leads/${leadId}`),
 };
 
+// Operations -> Clinical Training
+export const clinicalAPI = {
+  list: () => api.get('/api/clinical-training'),
+  save: (leadId, data) => api.put(`/api/clinical-training/${leadId}`, data),
+  remove: (leadId, recordId) => api.delete(`/api/clinical-training/${leadId}/${recordId}`),
+};
+
 // Courses API
 export const coursesAPI = {
   getAll: (params) => api.get('/api/courses', { params }),

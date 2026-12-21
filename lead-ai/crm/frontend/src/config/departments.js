@@ -20,7 +20,7 @@ import {
   GitBranch, UserPlus, Activity, Shield, CalendarClock, DollarSign,
   Settings, Timer, Users2, ClipboardList,
   Share2, Globe, Bot, Trophy, MapPin, Phone, Building2, Megaphone, Wallet,
-  Settings2, FileText, MessageCircleHeart, Award, LayoutGrid, Target,
+  Settings2, FileText, MessageCircleHeart, Award, LayoutGrid, Target, GraduationCap,
 } from 'lucide-react';
 
 export const DEPARTMENTS = {
@@ -69,6 +69,7 @@ export const DEPARTMENTS = {
     color: '#8b5cf6',
     description: 'Courses, hospitals, attendance and activity tracking',
     pages: [
+      { key: '/clinical-training',    icon: GraduationCap, label: 'Clinical Training' },
       { key: '/hospitals',            icon: Hospital,      label: 'Hospitals' },
       { key: '/courses',              icon: BookOpen,      label: 'Courses' },
       { key: '/attendance',           icon: MapPin,        label: 'Attendance' },
