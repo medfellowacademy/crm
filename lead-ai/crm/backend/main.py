@@ -2392,6 +2392,10 @@ def bulk_create_leads(leads: list[LeadCreate], background_tasks: BackgroundTasks
                         "email": lead.email, "source": lead.source,
                         "course_interested": lead.course_interested, "country": lead.country,
                     })
+                    if (lead.company or "").strip():
+                        # only when the existing lead has no company - never move a lead from another company
+                        supabase_data.client.table("leads").update({"company": lead.company.strip()}).eq(
+                            "id", _existing["id"]).is_("company", "null").execute()
                     results["repeated"].append({
                         "index": idx,
                         "name": lead.full_name,
@@ -2464,6 +2468,7 @@ def bulk_create_leads(leads: list[LeadCreate], background_tasks: BackgroundTasks
                     "actual_revenue": db_lead.actual_revenue or 0.0,
                     "buying_signal_strength": db_lead.buying_signal_strength or 0.0,
                     "churn_risk": db_lead.churn_risk or 0.0,
+                    "company": (lead.company or "").strip() or None,
                 }
                 payload = {k: v for k, v in payload.items() if v is not None}
                 created = supabase_data.create_lead(payload)

@@ -277,6 +277,7 @@ const LeadsPageEnhanced = () => {
   const [bulkDrawerVisible, setBulkDrawerVisible] = useState(false);
   const [filterDrawerVisible, setFilterDrawerVisible] = useState(false);
   const [importVisible, setImportVisible] = useState(false);
+  const [importCompany, setImportCompany] = useState(null);  // set by "Import Satish": every uploaded lead gets it
   const [importStep, setImportStep] = useState(0);
   const [importData, setImportData] = useState([]);
   const [importErrors, setImportErrors] = useState([]);
@@ -1033,7 +1034,9 @@ const LeadsPageEnhanced = () => {
     
     try {
       // Use bulk create endpoint for efficiency
-      const response = await leadsAPI.bulkCreate(importData);
+      const response = await leadsAPI.bulkCreate(
+        importCompany ? importData.map(l => ({ ...l, company: importCompany })) : importData
+      );
       clearInterval(progressInterval);
       
       const { results } = response.data;
@@ -1094,6 +1097,7 @@ const LeadsPageEnhanced = () => {
     setImportProgress(0);
     setRawFileData({ columns: [], rows: [] });
     setFieldMapping({});
+    setImportCompany(null);
   };
 
   // ── Export helpers ──────────────────────────────────────────────────────────
@@ -1749,6 +1753,7 @@ const LeadsPageEnhanced = () => {
             <Button icon={<SyncOutlined />} onClick={() => { setAdvFilters({}); setFilters({}); setSearchText(''); setQuickFilter('all'); setTableFilterState({}); setColumnFilters({}); try { sessionStorage.removeItem('leadsEnhanced_tableFilterState'); sessionStorage.removeItem('leadsEnhanced_quickFilter'); sessionStorage.removeItem('leadsEnhanced_searchText'); sessionStorage.removeItem('leadsEnhanced_advFilters'); } catch {} message.success('Filters cleared'); }}>Clear</Button>
             <Button icon={<DownloadOutlined />} onClick={downloadTemplate}>Template</Button>
             <Button icon={<ImportOutlined />} onClick={() => { resetImport(); setImportVisible(true); }}>Import</Button>
+            <Button icon={<ImportOutlined />} onClick={() => { resetImport(); setImportCompany('Satish'); setImportVisible(true); }}>Import Satish</Button>
             <Dropdown
               menu={{
                 items: [
@@ -1924,7 +1929,7 @@ const LeadsPageEnhanced = () => {
           IMPORT MODAL
       ══════════════════════════════════════════════════════════════════════ */}
       <Modal
-        title={<Space><ImportOutlined /> Bulk Import Leads</Space>}
+        title={<Space><ImportOutlined /> Bulk Import Leads{importCompany && <Tag color="purple">Company: {importCompany}</Tag>}</Space>}
         open={importVisible}
         onCancel={() => { setImportVisible(false); resetImport(); }}
         footer={null}
