@@ -9,10 +9,10 @@ import { MailOutlined, PlusOutlined, DeleteOutlined, ArrowRightOutlined } from '
 import dayjs from 'dayjs';
 import { clinicalAPI, hospitalsAPI } from '../../api/api';
 import { fmtBoth as fmt } from '../../utils/finance';
-import { CHECKS, PAY, TRAINING_COLOR, day, duration } from './shared';
+import { CHECKS, PAY, TRAINING_COLOR, day, duration, monthsAndDays, endAfterMonths } from './shared';
 
 const { Text } = Typography;
-const WEEKS = [1, 2, 4, 6, 8, 12];
+const MONTHS = [1, 2, 3, 4, 6, 12];
 const MANUAL = ['Completed', 'On Hold', 'Dropped'];
 
 const errorText = (e) => (typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Could not save');
@@ -69,7 +69,8 @@ export default function TrainingDrawer({ student, record, hospitals, everyone, h
   const departments = [...new Set((hospital?.locations || []).flatMap((l) => l.departments || []))];
   const logged = (sessions || []).reduce((n, x) => n + (Number(x?.hours) || 0), 0);
   const shownHours = (sessions || []).length ? logged : Number(record?.completed_hours) || 0;
-  const weeks = start && end ? (end.diff(start, 'day') + 1) / 7 : null;
+  const length = start && end && !end.isBefore(start, 'day') ? monthsAndDays(start, end) : null;
+  const wholeMonths = length && !length.days ? length.months : null;
 
   const alongside = !hospitalId || !start ? [] : everyone.filter((s) => {
     const t = s.training;
@@ -125,7 +126,7 @@ export default function TrainingDrawer({ student, record, hospitals, everyone, h
   });
 
   const submit = (next) => { setThen(next); form.submit(); };
-  const setWeeks = (n) => { if (start) form.setFieldsValue({ end_date: start.add(n * 7 - 1, 'day') }); };
+  const setMonths = (n) => { if (start) form.setFieldsValue({ end_date: endAfterMonths(start, n) }); };
   const history = (student.history || []).filter((r) => r.id !== record?.id);
   const hospitalName = (id) => hospitals.find((h) => h.id === id)?.name || 'Hospital not set';
 
@@ -174,8 +175,8 @@ export default function TrainingDrawer({ student, record, hospitals, everyone, h
         </Row>
         <Space wrap style={{ marginBottom: 16 }}>
           <Text type="secondary">Duration</Text>
-          <Segmented disabled={!start} value={weeks} onChange={setWeeks}
-            options={WEEKS.map((n) => ({ value: n, label: `${n} wk` }))} />
+          <Segmented disabled={!start} value={wholeMonths} onChange={setMonths}
+            options={MONTHS.map((n) => ({ value: n, label: `${n} month${n > 1 ? 's' : ''}` }))} />
           {start && end && <Tag color="blue">{duration(start, end)} · {start.format('ddd DD MMM')} → {end.format('ddd DD MMM YYYY')}</Tag>}
         </Space>
 
