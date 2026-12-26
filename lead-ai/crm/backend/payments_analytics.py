@@ -132,11 +132,15 @@ def payment_events(lead: dict) -> list:
     enrollment day; an EMI marked paid with no paid_date -> its due date)."""
     events = []
     reg_payments = [p for p in _parse(lead.get("registration_payments"), []) if isinstance(p, dict)]
-    dated = [(_day(p.get("date")), _num(p.get("amount"))) for p in reg_payments]
-    dated = [(d, a) for d, a in dated if d and a > 0]
-    if dated:
-        events += [{"date": d, "amount": a, "kind": "registration", "approx": False} for d, a in dated]
-    elif _num(lead.get("registration_fees")) > 0 and _enroll_day(lead):
+    # Every entry counts. One saved without a date is put on the enrollment day; dropping it
+    # would make the money vanish from the month totals as soon as a dated entry is added.
+    for p in reg_payments:
+        day, amount = _day(p.get("date")), _num(p.get("amount"))
+        when = day or _enroll_day(lead)
+        if when and amount > 0:
+            events.append({"date": when, "amount": amount, "kind": "registration", "approx": not day})
+    if not any(_num(p.get("amount")) > 0 for p in reg_payments) \
+            and _num(lead.get("registration_fees")) > 0 and _enroll_day(lead):
         events.append({"date": _enroll_day(lead), "amount": _num(lead.get("registration_fees")),
                        "kind": "registration", "approx": True})
     for e in emis_of(lead):
