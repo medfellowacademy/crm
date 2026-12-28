@@ -144,7 +144,7 @@ def _email(row: dict, lead: dict, actor: dict, subject: Optional[str], message: 
         f"Thank you for your payment of {amount} towards the {row.get('program') or 'programme'} "
         f"({row['description']}), received on {iv.long_date(date.fromisoformat(str(row['payment_date'])[:10]))}.\n\n"
         f"Please find attached your payment receipt / invoice {row['invoice_no']}.\n\n"
-        "If you have any questions, simply reply to this email or call us on +91 99850 44993.\n\n"
+        "If you have any questions, simply reply to this email or call us on +91 92479 83660.\n\n"
         "Warm regards,\nFinance & Admissions Team\nMedFellow Academy")
     try:
         result = email_router.send_to_lead(actor, lead, subject, message,
