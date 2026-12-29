@@ -44,7 +44,10 @@ import { financeFor, safeParse, instalmentLabel, fmtBoth } from '../utils/financ
 import NoteContent, { imageMarkdown } from '../components/leads/NoteContent';
 import { UserOutlined as NavUser, FileTextOutlined as NavNotes, CalendarOutlined as NavCalendar, PictureOutlined as NavPicture, HistoryOutlined as NavHistory } from '@ant-design/icons';
 import { COUNTRIES } from '../config/countries';
-import { STATUS_OPTIONS, SOURCE_OPTIONS, STATUS_COLOR_MAP } from '../config/leadEnums';
+import { STATUS_OPTIONS, SOURCE_OPTIONS, STATUS_COLOR_MAP, missingFollowUp } from '../config/leadEnums';
+import { canOpenPath } from '../config/departments';
+import NextFollowUpModal from '../components/leads/NextFollowUpModal';
+import { useAuth } from '../context/AuthContext';
 
 // Plain-English labels for the AI model's internal feature names, shown in
 // the "Score Drivers" panel. Without this, counselors saw raw column names
@@ -261,7 +264,7 @@ const LeadDetails = () => {
         message.success('Lead enrolled! Taking you to Payments to upload the receipt…');
         queryClient.invalidateQueries({ queryKey: ['lead', leadId] });
         queryClient.invalidateQueries({ queryKey: ['leads'] });
-        navigate('/payments');
+        navigate(canOpenPath(authUser, '/payments') ? '/payments' : '/dashboard');
         return;
       }
 
@@ -277,6 +280,9 @@ const LeadDetails = () => {
       message.error(`Failed to update lead: ${error.message}`);
     },
   });
+
+  const { user: authUser } = useAuth();
+  const [needDate, setNeedDate] = useState(null);   // the changes waiting for a next follow-up date
 
   // Handle form submission
   const handleSaveChanges = (values) => {
@@ -308,6 +314,11 @@ const LeadDetails = () => {
       expected_revenue: values.expected_revenue != null ? Number(values.expected_revenue) : null,
       actual_revenue:   values.actual_revenue   != null ? Number(values.actual_revenue)   : null,
     };
+    // A working lead without a next step is forgotten, so ask for the date before saving
+    if (missingFollowUp(updateData.status, updateData.follow_up_date)) {
+      setNeedDate(updateData);
+      return;
+    }
     updateLeadMutation.mutate(updateData);
   };
 
@@ -1641,6 +1652,13 @@ const LeadDetails = () => {
           </div>
         </Col>
       </Row>
+
+      {needDate && (
+        <NextFollowUpModal
+          name={lead.full_name} status={needDate.status} saving={updateLeadMutation.isPending} onCancel={() => setNeedDate(null)}
+          onSave={(date) => updateLeadMutation.mutate({ ...needDate, follow_up_date: date }, { onSuccess: () => setNeedDate(null) })}
+        />
+      )}
 
       {/* Schedule a call: sets the follow-up date and time */}
       <Modal

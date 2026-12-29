@@ -11,6 +11,7 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { reengagementAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import { parseUTC } from '../utils/time';
 
 dayjs.extend(relativeTime);
 
@@ -89,12 +90,12 @@ const LeadRecoveryPage = () => {
     {
       title: 'Started',
       dataIndex: 'started_at',
-      render: (v) => (v ? <Tooltip title={dayjs(v).format('DD/MM/YYYY, HH:mm')}>{dayjs(v).fromNow()}</Tooltip> : '—'),
+      render: (v) => (v ? <Tooltip title={parseUTC(v).format('DD/MM/YYYY, HH:mm')}>{parseUTC(v).fromNow()}</Tooltip> : '—'),
     },
     {
       title: 'Last reminded',
       dataIndex: 'last_sent_at',
-      render: (v) => (v ? dayjs(v).fromNow() : '—'),
+      render: (v) => (v ? parseUTC(v).fromNow() : '—'),
     },
     {
       title: 'Revenue recovered',

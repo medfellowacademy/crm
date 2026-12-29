@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, Result, Button } from 'antd';
 import enUS from 'antd/locale/en_US';
 import ProfessionalLayout from './components/Layout/ProfessionalLayout';
 // Lazy-loaded pages — each becomes its own JS chunk (code splitting)
@@ -11,30 +11,23 @@ const LeadDetails         = lazy(() => import('./pages/LeadDetails'));
 const HospitalsPage       = lazy(() => import('./pages/HospitalsPage'));
 const ClinicalTrainingPage       = lazy(() => import('./pages/ClinicalTrainingPage'));
 const CoursesPageEnhanced = lazy(() => import('./pages/CoursesPageEnhanced'));
-const AnalyticsPage       = lazy(() => import('./pages/AnalyticsPage'));
 const UsersPage           = lazy(() => import('./pages/UsersPage'));
 const DragDropPipeline    = lazy(() => import('./features/pipeline/DragDropPipeline'));
-const UserActivityPage    = lazy(() => import('./pages/UserActivityPage'));
-const LeadAnalysisPage    = lazy(() => import('./pages/LeadAnalysisPage'));
 const AuditLogs           = lazy(() => import('./features/audit/AuditLogs'));
 const LoginPage           = lazy(() => import('./pages/LoginPage'));
 const FollowupTodayPage   = lazy(() => import('./pages/FollowupTodayPage'));
 const PaymentsPage        = lazy(() => import('./pages/PaymentsPage'));
 const SettingsPage        = lazy(() => import('./pages/SettingsPage'));
-const ConversionTimePage  = lazy(() => import('./pages/ConversionTimePage'));
-const CohortAnalysisPage  = lazy(() => import('./pages/CohortAnalysisPage'));
 const LeadUpdateActivityPage    = lazy(() => import('./pages/LeadUpdateActivityPage'));
 const MetaLeadsPage             = lazy(() => import('./pages/MetaLeadsPage'));
 const WebsiteLeadsPage          = lazy(() => import('./pages/WebsiteLeadsPage'));
 const AIChatPage                = lazy(() => import('./pages/AIChatPage'));
-const TeamPerformancePage       = lazy(() => import('./pages/TeamPerformancePage'));
 const AttendancePage            = lazy(() => import('./pages/AttendancePage'));
 const CallsPage                 = lazy(() => import('./pages/CallsPage'));
 const DepartmentsPage           = lazy(() => import('./pages/DepartmentsPage'));
 const BrochuresPage             = lazy(() => import('./pages/BrochuresPage'));
 const LeadRecoveryPage          = lazy(() => import('./pages/LeadRecoveryPage'));
-const EmployeePerformancePage   = lazy(() => import('./pages/EmployeePerformancePage'));
-const ConsolidatedReportsPage   = lazy(() => import('./pages/ConsolidatedReportsPage'));
+const ReportsPage               = lazy(() => import('./pages/ReportsPage'));
 const VacancyBoardPage          = lazy(() => import('./pages/VacancyBoardPage'));
 const SalesTargetsPage          = lazy(() => import('./pages/SalesTargetsPage'));
 const OfficeScreenPage          = lazy(() => import('./pages/OfficeScreenPage'));
@@ -42,6 +35,7 @@ const FunnelReportsPage         = lazy(() => import('./pages/FunnelReportsPage')
 const PeopleReportsPage         = lazy(() => import('./pages/PeopleReportsPage'));
 const ActivityReportsPage       = lazy(() => import('./pages/ActivityReportsPage'));
 import { isFeatureEnabled } from './config/featureFlags';
+import { OLD_PAGES, canOpenPath } from './config/departments';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
@@ -82,6 +76,27 @@ function RequireAuth({ children }) {
   return children;
 }
 
+// Menu and address bar follow the same rule: a page outside the user's access never loads.
+function RequirePage({ children }) {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  if (canOpenPath(user, pathname)) return children;
+  return (
+    <Result
+      status="403" title="You don't have access to this page"
+      subTitle="If you need it for your work, ask an admin to turn it on for you in Team."
+      extra={<Button type="primary" href="/dashboard">Go to Dashboard</Button>}
+    />
+  );
+}
+
+// Old report addresses open the matching tab, keeping the rest of the link (?employee=...).
+function OldPage({ page, tab }) {
+  const params = new URLSearchParams(useLocation().search);
+  params.set('tab', tab);
+  return <Navigate to={`${page}?${params}`} replace />;
+}
+
 function AppRoutes() {
   return (
     <Router>
@@ -98,6 +113,7 @@ function AppRoutes() {
           element={
             <RequireAuth>
               <ProfessionalLayout>
+                <RequirePage>
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -106,8 +122,7 @@ function AppRoutes() {
                     <Route path="/ai-chat" element={<AIChatPage />} />
                     <Route path="/brochures" element={<BrochuresPage />} />
                     <Route path="/lead-recovery" element={<LeadRecoveryPage />} />
-                    <Route path="/employee-performance" element={<EmployeePerformancePage />} />
-                    <Route path="/reports" element={<ConsolidatedReportsPage />} />
+                    <Route path="/reports" element={<ReportsPage />} />
                     <Route path="/vacancy" element={<VacancyBoardPage />} />
                     <Route path="/targets" element={<SalesTargetsPage />} />
                     <Route path="/attendance" element={<AttendancePage />} />
@@ -119,26 +134,24 @@ function AppRoutes() {
                     <Route path="/funnel" element={<FunnelReportsPage />} />
                     <Route path="/people" element={<PeopleReportsPage />} />
                     <Route path="/activity" element={<ActivityReportsPage />} />
-                    <Route path="/lead-analysis" element={<LeadAnalysisPage />} />
-                    <Route path="/analytics" element={<AnalyticsPage />} />
                     <Route path="/clinical-training" element={<ClinicalTrainingPage />} />
                     <Route path="/hospitals" element={<HospitalsPage />} />
                     <Route path="/courses" element={<CoursesPageEnhanced />} />
                     <Route path="/users" element={<UsersPage />} />
-                    <Route path="/team-performance" element={<TeamPerformancePage />} />
-                    <Route path="/user-activity" element={<UserActivityPage />} />
                     <Route path="/lead-update-activity" element={<LeadUpdateActivityPage />} />
                     {isFeatureEnabled('AUDIT_LOGS') && (
                       <Route path="/audit-logs" element={<AuditLogs />} />
                     )}
                     <Route path="/payments" element={<PaymentsPage />} />
-                    <Route path="/conversion-time" element={<ConversionTimePage />} />
-                    <Route path="/cohort-analysis" element={<CohortAnalysisPage />} />
                     <Route path="/meta-leads" element={<MetaLeadsPage />} />
                     <Route path="/website-leads" element={<WebsiteLeadsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
+                    {Object.entries(OLD_PAGES).map(([path, to]) => <Route key={path} path={path} element={<OldPage {...to} />} />)}
+                    <Route path="/analytics" element={<OldPage page="/reports" tab="analytics" />} />
+                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
                   </Routes>
                 </Suspense>
+                </RequirePage>
               </ProfessionalLayout>
             </RequireAuth>
           }

@@ -114,6 +114,7 @@ def find_newly_cold_leads(limit: int = MAX_NEW_PER_RUN) -> list:
             _db().table("leads").select(cols)
             .not_.in_("status", sorted(TERMINAL_STATUSES))
             .or_(f"last_contact_date.lt.{cutoff},last_contact_date.is.null")
+            .order("id")
             .range(offset, offset + page_size - 1)
             .execute()
         ).data or []

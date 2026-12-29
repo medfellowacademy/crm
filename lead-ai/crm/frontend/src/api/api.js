@@ -72,8 +72,20 @@ export const authAPI = {
 };
 
 // Leads API
+const LEADS_PAGE = 5000;
+
 export const leadsAPI = {
   getAll: (params) => api.get('/api/leads', { params }),
+  // EVERY lead matching the filters (one request returns 10,000 at most). For reports that count leads in the browser.
+  getEvery: async (params) => {
+    const page = (skip) => api.get('/api/leads', { params: { ...params, limit: LEADS_PAGE, skip }, timeout: 120000 }).then(r => r.data);
+    const first = await page(0);
+    const rest = [];
+    for (let skip = LEADS_PAGE; skip < (first.total || 0); skip += LEADS_PAGE) rest.push(page(skip));
+    const seen = new Map();
+    [first, ...(await Promise.all(rest))].forEach(p => (p.leads || []).forEach(l => seen.set(l.lead_id, l)));
+    return [...seen.values()];
+  },
   getFilterOptions: () => api.get('/api/leads/filter-options'),
   // Cards, tab counts and filter-list counts over every lead the current filters leave
   getSummary: (params) => api.get('/api/leads/summary', { params }),
@@ -182,6 +194,8 @@ export const callsAPI = {
 
 export const followupsAPI = {
   list: (params) => api.get('/api/followups', { params }),
+  team: () => api.get('/api/followups/team'),
+  queue: (limit = 15) => api.get('/api/followups/queue', { params: { limit } }),
 };
 
 // Pipeline board
@@ -453,7 +467,6 @@ export const cohortAPI = {
 export const slaAPI = {
   getConfig:     ()     => api.get('/api/admin/sla-config'),
   updateConfig:  (data) => api.put('/api/admin/sla-config', data),
-  getCompliance: ()     => api.get('/api/admin/sla-compliance'),
 };
 
 // Call Timing API

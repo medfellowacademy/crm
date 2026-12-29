@@ -199,3 +199,64 @@ def count_tabs(client, win: dict, scope: Optional[list]) -> dict:
         res = _tab_query(client, tab, win, scope, "id", count="exact").limit(1).execute()
         out[tab] = int(getattr(res, "count", None) or 0)
     return out
+
+
+# ── who is behind (team view) ────────────────────────────────────────────────
+
+def _rows(build) -> List[dict]:
+    rows, offset = [], 0
+    while True:
+        batch = build().order("id").range(offset, offset + PAGE - 1).execute().data or []
+        rows += batch
+        if len(batch) < PAGE:
+            return rows
+        offset += PAGE
+
+
+def team_summary(client, win: dict, scope: Optional[list]) -> List[dict]:
+    """Per person: late, very late (30+ days), due today and leads with no next step. Most behind first."""
+    people: dict = {}
+    for tab in ("overdue", "today", "unscheduled"):
+        for r in _rows(lambda t=tab: _tab_query(client, t, win, scope, "id,assigned_to,follow_up_date")):
+            name = (r.get("assigned_to") or "").strip() or "Unassigned"
+            p = people.setdefault(name, {"name": name, "overdue": 0, "over_30": 0, "today": 0, "unscheduled": 0, "oldest_days": 0})
+            p[tab] += 1
+            if tab == "overdue":
+                late = days_overdue(r, win["today"])
+                p["oldest_days"] = max(p["oldest_days"], late)
+                p["over_30"] += late > 30
+    return sorted(people.values(), key=lambda p: (-(p["overdue"] + p["unscheduled"]), p["name"]))
+
+
+# ── "work these first" ───────────────────────────────────────────────────────
+
+def _queue_rank(lead: dict, tab: str, win: dict) -> tuple:
+    """(score, reason). New leads first, then today's promises, then recent misses; month-old dates last."""
+    heat = {"Hot": 60, "Warm": 30}.get(lead.get("status"), 0)
+    base = priority(lead, win["today"]) / 2 + heat
+    if tab == "fresh":
+        return 200 + base, "New lead, not contacted yet"
+    if tab == "today":
+        due, now = when(lead.get("follow_up_date")), when(win["now"])
+        if due and now and due < now:
+            return 130 + base, "Due today, time has passed"
+        return 100 + base, "Due today"
+    if tab == "unscheduled":
+        return 40 + base, f"{lead.get('status')} lead with no next follow-up"
+    late = days_overdue(lead, win["today"])
+    return (70 if late <= 7 else 40 if late <= 30 else 5) + base, f"{late} day{'' if late == 1 else 's'} late"
+
+
+def work_queue(client, win: dict, scope: Optional[list], limit: int = 15) -> dict:
+    ranked = []
+    sources = [(t, lambda t=t: _tab_query(client, t, win, scope, COLUMNS)) for t in ("today", "overdue")]
+    sources.append(("unscheduled", lambda: _scoped(
+        client.table("leads").select(COLUMNS).is_("follow_up_date", "null").in_("status", ["Hot", "Warm"]), scope)))
+    sources.append(("fresh", lambda: _scoped(
+        client.table("leads").select(COLUMNS).is_("follow_up_date", "null").in_("status", ["Fresh"]), scope)))
+    for tab, build in sources:
+        for r in _rows(build):
+            score, reason = _queue_rank(r, tab, win)
+            ranked.append((score, reason, r))
+    ranked.sort(key=lambda x: (-x[0], x[2].get("id") or 0))
+    return {"items": [{**item(r, win), "reason": why} for _, why, r in ranked[:limit]], "total": len(ranked)}

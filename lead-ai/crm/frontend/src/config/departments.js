@@ -100,7 +100,7 @@ export const GENERAL_PAGES = [
   { key: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard' },
   { key: '/departments', icon: Building2,       label: 'Departments' },
   { key: '/ai-chat',     icon: Bot,             label: 'MedFellow AI Chat' },
-  { key: '/reports',     icon: BarChart3,       label: 'Consolidated Reports' },
+  { key: '/reports',     icon: BarChart3,       label: 'Reports' },
   { key: '/vacancy',     icon: LayoutGrid,      label: 'Vacancy Board' },
   { key: '/targets',     icon: Target,          label: 'Sales Targets' },
   { key: '/brochures',   icon: FileText,        label: 'Brochures' },
@@ -116,6 +116,21 @@ export const ADMIN_ONLY_PAGES = ['/users', '/audit-logs'];
 
 // When a user has NO explicit department grants, fall back to what their
 // role could already see before department-based access existed.
+// Team-wide pages: their data is for team leaders and above, so a counselor's
+// department never opens them (the server refuses them as well).
+export const COUNSELOR_HIDDEN_PAGES = ['/funnel', '/people', '/lead-recovery', '/activity', '/clinical-training', '/analytics', '/meta-leads'];
+
+// Reports that used to be separate pages and are now tabs. Old links are
+// redirected, and saved page grants that still name them keep working.
+export const OLD_PAGES = {
+  '/lead-analysis':        { page: '/funnel', tab: 'leads' },
+  '/conversion-time':      { page: '/funnel', tab: 'speed' },
+  '/cohort-analysis':      { page: '/funnel', tab: 'cohorts' },
+  '/team-performance':     { page: '/people', tab: 'team' },
+  '/employee-performance': { page: '/people', tab: 'employees' },
+  '/user-activity':        { page: '/activity', tab: 'users' },
+};
+
 export const DEFAULT_ROLE_DEPARTMENTS = {
   'Super Admin': ['sales', 'marketing', 'finance', 'operations', 'administration'],
   'Manager':     ['sales', 'marketing', 'finance', 'operations'],
@@ -143,15 +158,33 @@ export const userAccessiblePages = (user) => {
   if (user?.role === 'Counselor') COUNSELOR_PAGES.forEach(r => routes.add(r));
 
   const pageGrants = Array.isArray(user?.page_grants) && user.page_grants.length > 0
-    ? new Set(user.page_grants)
+    && user.role !== 'Super Admin'
+    ? new Set(user.page_grants.map(p => OLD_PAGES[p]?.page || p))
     : null; // null = no restriction
 
   userDepartments(user).forEach(deptKey => {
     DEPARTMENTS[deptKey].pages.forEach(p => {
       if (ADMIN_ONLY_PAGES.includes(p.key) && user?.role !== 'Super Admin') return;
+      if (user?.role === 'Counselor' && COUNSELOR_HIDDEN_PAGES.includes(p.key)) return;
       if (pageGrants && !pageGrants.has(p.key)) return; // page-level restriction
       routes.add(p.key);
     });
   });
   return routes;
+};
+
+// The pages of one department this user may open (menu, Departments hub).
+export const accessibleDeptPages = (user, deptKey) => {
+  const allowed = userAccessiblePages(user);
+  return DEPARTMENTS[deptKey].pages.filter(p => allowed.has(p.key));
+};
+
+// May this user open this address? A single lead (/leads/ID) stays open to
+// everyone: the server only returns leads the person is allowed to see.
+export const canOpenPath = (user, pathname) => {
+  const path = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (path === '/' || /^\/leads\/[^/]+$/.test(path)) return true;
+  const allowed = userAccessiblePages(user);
+  if (path === '/lead-update-activity') return allowed.has(path) || allowed.has('/activity');
+  return allowed.has(OLD_PAGES[path]?.page || path);
 };

@@ -132,7 +132,7 @@ const SalesDashboard = () => {
             title="Counselor Leaderboard"
             bordered={false}
             style={{ borderRadius: 12, height: '100%' }}
-            extra={<Button size="small" type="link" icon={<ArrowRightOutlined />} onClick={() => navigate('/team-performance')}>Full Comparison</Button>}
+            extra={<Button size="small" type="link" icon={<ArrowRightOutlined />} onClick={() => navigate('/people?tab=team')}>Full Comparison</Button>}
           >
             <Table
               dataSource={counselors.map(c => ({ ...c, key: c.name }))}
@@ -151,7 +151,7 @@ const SalesDashboard = () => {
               <Button onClick={() => navigate('/leads')}>All Leads</Button>
               <Button onClick={() => navigate('/followups')}>Today's Follow-ups</Button>
               <Button onClick={() => navigate('/pipeline')}>Pipeline Board</Button>
-              <Button onClick={() => navigate('/lead-analysis')}>Lead Analysis</Button>
+              <Button onClick={() => navigate('/funnel?tab=leads')}>Lead Analysis</Button>
             </Space>
           </Card>
         </Col>

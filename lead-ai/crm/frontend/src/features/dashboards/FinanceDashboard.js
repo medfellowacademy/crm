@@ -9,8 +9,9 @@ import {
 import { DollarSign, TrendingUp, AlertTriangle, FileText } from 'lucide-react';
 import dayjs from 'dayjs';
 import isBetween from 'dayjs/plugin/isBetween';
-import { leadsAPI, analyticsAPI } from '../../api/api';
+import { leadsAPI } from '../../api/api';
 import { fmt, financeFor } from '../../utils/finance';
+import { parseUTC } from '../../utils/time';
 
 dayjs.extend(isBetween);
 
@@ -41,9 +42,11 @@ const FinanceDashboard = () => {
   // Same source of truth as the Payments page: fetch every enrolled lead
   // and derive all numbers via financeFor(), so this dashboard's totals can
   // never disagree with what Finance sees when they open Payments. The date
-  // filter scopes by enrollment date (updated_at), not creation date — a
+  // filter scopes by the date the sale closed, not creation date — a
   // lead created months ago that just enrolled this week should count as
   // "this week's" revenue, matching how Payments filters.
+  // The date the sale closed. Never updated_at: any later edit would move old revenue into this month.
+  const enrolledOn = (l) => parseUTC(l.enrolled_at || l.updated_at || l.created_at);
   const { data: leadsResponse } = useQuery({
     queryKey: ['finance-dashboard-leads'],
     queryFn: () => leadsAPI.getAll({ status: 'Enrolled', limit: 10000 }).then(r => r.data),
@@ -51,17 +54,8 @@ const FinanceDashboard = () => {
   const allLeads = leadsResponse?.leads || (Array.isArray(leadsResponse) ? leadsResponse : []);
   const leads = allLeads.filter(l => {
     if (!dateRange[0] || !dateRange[1]) return true;
-    const d = dayjs(l.updated_at || l.created_at);
+    const d = enrolledOn(l);
     return d.isBetween(dateRange[0], dateRange[1], 'day', '[]');
-  });
-
-  const dateParams = dateRange[0] && dateRange[1] ? {
-    created_from: dateRange[0].startOf('day').toISOString(),
-    created_to: dateRange[1].endOf('day').toISOString(),
-  } : {};
-  const { data: revenueByCountry = [] } = useQuery({
-    queryKey: ['finance-revenue-by-country', dateParams.created_from, dateParams.created_to],
-    queryFn: () => analyticsAPI.getRevenueByCountry(dateParams).then(res => res.data || []),
   });
 
   const finances = leads.map(financeFor);
@@ -71,8 +65,18 @@ const FinanceDashboard = () => {
   const totalOverdue   = finances.reduce((s, f) => s + f.overdueAmount, 0);
 
   const recentLeads = [...leads]
-    .sort((a, b) => dayjs(b.updated_at || b.created_at).unix() - dayjs(a.updated_at || a.created_at).unix())
+    .sort((a, b) => enrolledOn(b).unix() - enrolledOn(a).unix())
     .slice(0, 8);
+
+  // Same students, same figures as the cards above
+  const byCountry = {};
+  leads.forEach((l, i) => {
+    const c = l.country || 'Unknown';
+    byCountry[c] = byCountry[c] || { country: c, total: 0, collected: 0 };
+    byCountry[c].total += finances[i].total;
+    byCountry[c].collected += finances[i].collected;
+  });
+  const revenueByCountry = Object.values(byCountry).sort((a, b) => b.total - a.total).slice(0, 10);
 
   const columns = [
     { title: 'Name', dataIndex: 'full_name', key: 'full_name', render: t => <Text strong>{t}</Text> },
@@ -88,7 +92,7 @@ const FinanceDashboard = () => {
         return bal > 0 ? <Text style={{ color: '#dc2626' }}>{fmt(bal)}</Text> : <Tag color="green">Cleared</Tag>;
       },
     },
-    { title: 'Enrolled', dataIndex: 'updated_at', key: 'updated_at', render: d => d ? dayjs(d).format('DD/MM/YYYY') : '—' },
+    { title: 'Enrolled', key: 'enrolled', render: (_, r) => enrolledOn(r)?.format('DD/MM/YYYY') || '—' },
   ];
 
   return (
@@ -126,14 +130,11 @@ const FinanceDashboard = () => {
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={24} lg={12}>
           <Card
-            title="Revenue by Country"
+            title="Fees by Country (top 10)"
             bordered={false}
             style={{ borderRadius: 12, height: '100%' }}
-            extra={<Button size="small" type="link" icon={<ArrowRightOutlined />} onClick={() => navigate('/analytics')}>Full Breakdown</Button>}
+            extra={<Button size="small" type="link" icon={<ArrowRightOutlined />} onClick={() => navigate('/reports?tab=analytics')}>Full Breakdown</Button>}
           >
-            <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 8 }}>
-              Scoped by lead creation date (backend limitation) — may differ slightly from the KPI cards above, which are scoped by enrollment date.
-            </Text>
             {revenueByCountry.length === 0 ? <Empty description="No revenue data" /> : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={revenueByCountry}>
@@ -142,8 +143,8 @@ const FinanceDashboard = () => {
                   <YAxis />
                   <Tooltip formatter={v => fmt(v)} />
                   <Legend />
-                  <Bar dataKey="total_revenue" name="Actual Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="expected_revenue" name="Expected Revenue" fill="#fbbf24" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="total" name="Total fees" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="collected" name="Collected" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

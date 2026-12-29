@@ -15,11 +15,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { adminAPI } from '../../api/api';
-import SLAWidget from '../../components/dashboard/SLAWidget';
+import { useNavigate } from 'react-router-dom';
+import TeamBehindCard from '../../components/leads/TeamBehindCard';
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   // Fetch admin stats
-  const { data: stats } = useQuery({
+  const { data: stats, isError: statsFailed } = useQuery({
     queryKey: ['admin-stats'],
     queryFn: () => adminAPI.getStats().then(res => res.data),
   });
@@ -44,12 +46,12 @@ const AdminDashboard = () => {
 
   const statCards = [
     {
-      title: 'Total Revenue',
+      title: 'Total Fees (enrolled)',
       value: `₹${((stats?.total_revenue || 0) / 100000).toFixed(1)}L`,
       icon: DollarSign,
       color: '#10b981',
       trend: stats?.revenue_trend || 0,
-      subtitle: 'This month',
+      subtitle: `All time · ₹${((stats?.revenue_this_month || 0) / 100000).toFixed(1)}L this month`,
     },
     {
       title: 'Total Leads',
@@ -57,15 +59,15 @@ const AdminDashboard = () => {
       icon: Users,
       color: '#3b82f6',
       trend: stats?.leads_trend || 0,
-      subtitle: 'All time',
+      subtitle: `All time · ${(stats?.this_month_leads || 0).toLocaleString('en-IN')} this month`,
     },
     {
-      title: 'Team Performance',
+      title: 'Conversion Rate',
       value: `${stats?.avg_conversion_rate || 0}%`,
       icon: Target,
       color: '#8b5cf6',
       trend: stats?.conversion_trend || 0,
-      subtitle: 'Avg conversion rate',
+      subtitle: `${stats?.enrolled || 0} enrolled · ${stats?.enrolled_this_month || 0} this month`,
     },
     {
       title: 'Active Users',
@@ -117,10 +119,10 @@ const AdminDashboard = () => {
                   {stat.title}
                 </div>
                 <div style={{ fontSize: 'var(--text-xl)', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>
-                  {stat.value}
+                  {stats ? stat.value : statsFailed ? '—' : '…'}
                 </div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                  {stat.subtitle}
+                  {stats ? stat.subtitle : statsFailed ? "Couldn't load, please refresh" : 'Loading'}
                 </div>
               </div>
               <div
@@ -138,20 +140,20 @@ const AdminDashboard = () => {
               </div>
             </div>
             
-            {stat.trend !== undefined && (
+            {stats && stat.trend !== undefined && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                 {stat.trend > 0 ? (
                   <>
                     <ArrowUp size={14} color="#10b981" />
                     <span style={{ fontSize: 'var(--text-sm)', color: '#10b981', fontWeight: '500' }}>
-                      {stat.trend}% vs last month
+                      {stat.trend}% vs same days last month
                     </span>
                   </>
                 ) : stat.trend < 0 ? (
                   <>
                     <ArrowDown size={14} color="#ef4444" />
                     <span style={{ fontSize: 'var(--text-sm)', color: '#ef4444', fontWeight: '500' }}>
-                      {Math.abs(stat.trend)}% vs last month
+                      {Math.abs(stat.trend)}% vs same days last month
                     </span>
                   </>
                 ) : (
@@ -174,7 +176,7 @@ const AdminDashboard = () => {
           border: '1px solid var(--border-color)',
         }}>
           <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: '600', marginBottom: 'var(--space-4)' }}>
-            Revenue Trend (Last 30 Days)
+            Fees of new enrollments (last 30 days)
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <AreaChart data={revenueTrend}>
@@ -185,7 +187,7 @@ const AdminDashboard = () => {
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-              <XAxis dataKey="date" stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
+              <XAxis dataKey="date" tickFormatter={(d) => `${d.slice(8)}/${d.slice(5, 7)}`} stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
               <YAxis stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
               <Tooltip 
                 contentStyle={{ 
@@ -239,8 +241,8 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Team Performance + SLA side-by-side */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--space-4)' }}>
+      {/* Team Performance */}
+      <div>
         <div style={{
           background: 'var(--bg-secondary)',
           borderRadius: '12px',
@@ -254,8 +256,10 @@ const AdminDashboard = () => {
             <BarChart data={teamPerformance}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
               <XAxis dataKey="name" stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
-              <YAxis stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
+              <YAxis yAxisId="n" stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
+              <YAxis yAxisId="fee" orientation="right" stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} tickFormatter={(v) => `₹${v / 100000}L`} />
               <Tooltip
+                formatter={(v, name) => [name.startsWith('Fees') ? `₹${Number(v).toLocaleString('en-IN')}` : Number(v).toLocaleString('en-IN'), name]}
                 contentStyle={{
                   background: 'var(--bg-primary)',
                   border: '1px solid var(--border-color)',
@@ -263,15 +267,17 @@ const AdminDashboard = () => {
                 }}
               />
               <Legend />
-              <Bar dataKey="total_leads" name="leads" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="conversions" fill="#10b981" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="revenue"     fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="n" dataKey="total_leads" name="Leads" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="n" dataKey="conversions" name="Enrolled" fill="#10b981" radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="fee" dataKey="revenue" name="Fees (right scale)" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        {/* SLA Compliance Widget */}
-        <SLAWidget />
+      </div>
+
+      <div style={{ marginTop: 'var(--space-4)' }}>
+        <TeamBehindCard onSelect={(name) => navigate(name ? `/followups?person=${encodeURIComponent(name)}` : '/followups')} />
       </div>
     </div>
   );

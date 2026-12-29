@@ -1066,6 +1066,7 @@ def get_adset_stats() -> List[Dict]:
                 client.table("leads")
                 .select("adset_name,campaign_name,ad_name,source,status,created_at,meta_lead_id,is_repeated")
                 .not_.is_("meta_lead_id", "null")
+                .order("id")
                 .range(offset, offset + page_size - 1)
                 .execute()
             )

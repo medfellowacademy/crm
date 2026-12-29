@@ -15,6 +15,7 @@ class Q:
     def select(self, *_a): self.op = "select"; return self
     def update(self, payload): self.op, self.payload = "update", payload; return self
     def eq(self, c, v): self.filters.append((c, v)); return self
+    def order(self, *a, **k): return self
     def range(self, lo, hi): self.lo, self.hi = lo, hi; return self
 
     def execute(self):

@@ -222,6 +222,8 @@ function EnrollmentCohortCard({ cohort, leadCohort, monthStr, onSelect }) {
 }
 
 function SourceRoiCard({ rows, monthStr, canEdit }) {
+  const [entering, setEntering] = useState(false);
+  const showSpend = entering || (rows || []).some((r) => r.spend > 0);   // no empty cost columns until spend is typed in
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (v) => consolidatedReportsAPI.setAdSpend({ month: monthStr, ...v }),
@@ -268,13 +270,15 @@ function SourceRoiCard({ rows, monthStr, canEdit }) {
   return (
     <Card
       style={{ marginBottom: 20 }}
-      title={<Space><DollarOutlined />Source ROI — {monthLabel(monthStr)}</Space>}
-      extra={<Text type="secondary" style={{ fontSize: 12 }}>
-        {canEdit ? 'Type the month\'s ad spend per source' : 'Ad spend is entered by Finance'}
-      </Text>}
+      title={<Space><DollarOutlined />{showSpend ? 'Source ROI' : 'Enrollments by source'} — {monthLabel(monthStr)}</Space>}
+      extra={showSpend ? (
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          {canEdit ? 'Type the month\'s ad spend per source' : 'Ad spend is entered by Finance'}
+        </Text>
+      ) : canEdit && <Button size="small" onClick={() => setEntering(true)}>Add ad spend</Button>}
     >
       {rows?.length ? (
-        <Table size="small" rowKey="source" pagination={false} dataSource={rows} columns={columns} scroll={{ x: 'max-content' }} />
+        <Table size="small" rowKey="source" pagination={false} dataSource={rows} columns={showSpend ? columns : columns.filter((c) => !['spend', 'cost_per_enrollment', 'roi_multiple'].includes(c.dataIndex))} scroll={{ x: 'max-content' }} />
       ) : <Empty description="No closed leads or ad spend this month" image={Empty.PRESENTED_IMAGE_SIMPLE} />}
     </Card>
   );
@@ -322,7 +326,7 @@ const ConsolidatedReportsPage = () => {
       }`}</style>
       <div style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0 }}><FileTextOutlined /> Consolidated Reports</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0 }}><FileTextOutlined /> Monthly report</h1>
           <Text type="secondary">Monthly growth — leads in, leads closed, revenue — trended, with a full breakdown and the actual leads behind every number.</Text>
         </div>
         <Space wrap>
@@ -456,7 +460,7 @@ const ConsolidatedReportsPage = () => {
                         <Button size="small" onClick={() => openDrill({ kind: 'closed', employee: r.name })}>Leads</Button>
                         <Button
                           size="small" type="link"
-                          onClick={() => navigate(`/employee-performance?employee=${encodeURIComponent(r.name)}&month=${monthStr}`)}
+                          onClick={() => navigate(`/people?tab=employees&employee=${encodeURIComponent(r.name)}&month=${monthStr}`)}
                         >
                           Full profile
                         </Button>

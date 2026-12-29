@@ -14,6 +14,7 @@ import { sheetsAPI, leadsAPI, duplicatesAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { parseUTC } from '../utils/time';
 dayjs.extend(relativeTime);
 
 const { Title, Text } = Typography;
@@ -47,7 +48,7 @@ const fmtDate = (v) => {
 const AdSetLeadsModal = ({ adset, open, onClose }) => {
   const { data, isLoading } = useQuery({
     queryKey: ['adset-leads', adset],
-    queryFn: () => leadsAPI.getAll({ limit: 1000, adset_name: adset }).then(r => r.data?.leads || []),
+    queryFn: () => leadsAPI.getEvery({ adset_name: adset }),
     enabled: open && !!adset,
     staleTime: 2 * 60 * 1000,
   });
@@ -60,7 +61,7 @@ const AdSetLeadsModal = ({ adset, open, onClose }) => {
     { title: 'Status', dataIndex: 'status', key: 'status', width: 110,
       render: s => <Tag color={STATUS_COLORS[s] || 'default'}>{s}</Tag> },
     { title: 'Received', dataIndex: 'created_at', key: 'at', width: 120,
-      render: v => v ? dayjs(v).fromNow() : '—' },
+      render: v => v ? parseUTC(v).fromNow() : '—' },
   ];
 
   return (
@@ -78,12 +79,11 @@ const AdSetLeadsModal = ({ adset, open, onClose }) => {
 const DailyLeadsModal = ({ date, adset, open, onClose }) => {
   const { data, isLoading } = useQuery({
     queryKey: ['daily-drilldown', date, adset],
-    queryFn: () => leadsAPI.getAll({
-      limit: 500,
+    queryFn: () => leadsAPI.getEvery({
       adset_name: adset,
       created_from: `${date}T00:00:00+05:30`,
       created_to:   `${date}T23:59:59+05:30`,
-    }).then(r => r.data?.leads || []),
+    }),
     enabled: open && !!date && !!adset,
     staleTime: 2 * 60 * 1000,
   });
@@ -135,17 +135,20 @@ const DailyLeadsModal = ({ date, adset, open, onClose }) => {
 // ── All Meta Leads table ───────────────────────────────────────────────────────
 const AllMetaLeadsTable = () => {
   const [dateRange, setDateRange] = useState([null, null]);
+  const [paging, setPaging] = useState({ page: 1, size: 50 });
 
+  // One page at a time from the server: there are 20,000+ Meta leads
   const { data, isLoading } = useQuery({
-    queryKey: ['all-meta-leads', dateRange[0]?.toISOString(), dateRange[1]?.toISOString()],
+    queryKey: ['all-meta-leads', paging.page, paging.size, dateRange[0]?.toISOString(), dateRange[1]?.toISOString()],
     queryFn: () => leadsAPI.getAll({
-      limit: 2000, meta_only: true,
+      limit: paging.size, skip: (paging.page - 1) * paging.size, meta_only: true,
       ...(dateRange[0] && dateRange[1] ? {
         created_from: dateRange[0].startOf('day').toISOString(),
         created_to:   dateRange[1].endOf('day').toISOString(),
       } : {}),
-    }).then(r => r.data?.leads || []),
+    }).then(r => r.data),
     staleTime: 2 * 60 * 1000,
+    placeholderData: (prev) => prev,
   });
 
   const cols = [
@@ -161,7 +164,7 @@ const AllMetaLeadsTable = () => {
     { title: 'Status', dataIndex: 'status', key: 'status', width: 100,
       render: s => <Tag color={STATUS_COLORS[s] || 'default'}>{s}</Tag> },
     { title: 'Received', dataIndex: 'created_at', key: 'recv', width: 120,
-      render: v => v ? dayjs(v).fromNow() : '—' },
+      render: v => v ? parseUTC(v).fromNow() : '—' },
   ];
 
   return (
@@ -169,14 +172,18 @@ const AllMetaLeadsTable = () => {
       <div style={{ marginBottom: 12 }}>
         <DatePicker.RangePicker
           value={dateRange}
-          onChange={v => setDateRange(v || [null, null])}
+          onChange={v => { setDateRange(v || [null, null]); setPaging(p => ({ ...p, page: 1 })); }}
           allowClear placeholder={['Received from', 'to']}
         />
       </div>
       <Table
-        dataSource={data || []} columns={cols} rowKey="lead_id"
+        dataSource={data?.leads || []} columns={cols} rowKey="lead_id"
         loading={isLoading} size="small"
-        pagination={{ pageSize: 50, showSizeChanger: true }}
+        pagination={{
+          current: paging.page, pageSize: paging.size, total: data?.total || 0, showSizeChanger: true,
+          showTotal: (t) => `${t.toLocaleString('en-IN')} Meta leads`,
+          onChange: (page, size) => setPaging({ page: size === paging.size ? page : 1, size }),
+        }}
         scroll={{ x: 1100 }}
         locale={{ emptyText: 'No Meta leads synced yet. Click "Sync Now" to import.' }}
       />
@@ -219,7 +226,7 @@ const RepeatedLeadsTable = () => {
           </Tag>
           <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>{r.campaign_name || ''}</div>
           <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 1 }}>
-            {r.created_at ? dayjs(r.created_at).format('DD/MM/YYYY') : '—'}
+            {r.created_at ? parseUTC(r.created_at).format('DD/MM/YYYY') : '—'}
           </div>
         </div>
       ),
@@ -617,7 +624,7 @@ const MetaLeadsPage = () => {
       title: 'Latest Lead', dataIndex: 'latest', key: 'latest', width: 130,
       render: v => v ? (
         <Tooltip title={dayjs(v).format('DD/MM/YYYY HH:mm')}>
-          <Text type="secondary">{dayjs(v).fromNow()}</Text>
+          <Text type="secondary">{parseUTC(v).fromNow()}</Text>
         </Tooltip>
       ) : '—',
     },

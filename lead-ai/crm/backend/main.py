@@ -75,6 +75,7 @@ import analytics_breakdown
 import note_images
 import pipeline
 import followups
+from page_access import require_page
 import cache as _cache_mod
 import repeat_leads
 import constants as _const
@@ -473,17 +474,16 @@ async def lifespan(app: FastAPI):
 # All routes are protected by default.  Public paths are explicitly excluded.
 # ============================================================================
 
+# The API docs list every endpoint, so they are off unless a developer turns them on.
+_API_DOCS = os.getenv("ENABLE_API_DOCS", "").strip().lower() in ("1", "true", "yes")
+
 # Paths that do NOT require a valid JWT.
 _PUBLIC_PATHS = {
     "/",
     "/health",
     "/ready",
-    "/metrics",
     "/api/auth/login",
     "/api/auth/logout",
-    "/docs",
-    "/redoc",
-    "/openapi.json",
     # Server-to-server webhook from medfellowacademy.com - authenticated via
     # its own X-Webhook-Secret header instead of a user JWT.
     "/api/public/website-lead",
@@ -512,8 +512,8 @@ async def _verify_token(request: Request) -> None:
     """
     if request.url.path in _PUBLIC_PATHS:
         return
-    # Allow Swagger UI asset paths
-    if request.url.path.startswith(("/docs", "/redoc", "/openapi")):
+    # API docs exist only when ENABLE_API_DOCS=true (local development)
+    if _API_DOCS and request.url.path.startswith(("/docs", "/redoc", "/openapi")):
         return
     # Office TV feed: the secret in the URL is the credential and the handler
     # verifies it (sales_targets_router.display_feed) - the TV has no login.
@@ -763,6 +763,9 @@ app = FastAPI(
     description="AI-powered CRM for lead management and conversion optimization",
     version="1.0.0",
     dependencies=[Depends(_verify_token)],
+    docs_url="/docs" if _API_DOCS else None,
+    redoc_url="/redoc" if _API_DOCS else None,
+    openapi_url="/openapi.json" if _API_DOCS else None,
 )
 
 # Attach rate limiter to the app
@@ -800,16 +803,16 @@ app.include_router(payroll_router)
 app.include_router(calls_router)
 app.include_router(enrollments_router)
 app.include_router(invoices_router)
-app.include_router(clinical_router)
+app.include_router(clinical_router, dependencies=[Depends(require_page("/clinical-training"))])
 app.include_router(email_router)
-app.include_router(sheets_router)
+app.include_router(sheets_router, dependencies=[Depends(require_page("/meta-leads"))])
 app.include_router(mbg_router)
 app.include_router(departments_router)
 app.include_router(brochures_router)
 app.include_router(preferences_router)
-app.include_router(reengagement_router)
-app.include_router(employee_performance_router)
-app.include_router(payments_router)
+app.include_router(reengagement_router, dependencies=[Depends(require_page("/lead-recovery"))])
+app.include_router(employee_performance_router, dependencies=[Depends(require_page("/people"))])
+app.include_router(payments_router, dependencies=[Depends(require_page("/payments"))])
 app.include_router(vacancy_router)
 app.include_router(restrictions_router)
 app.include_router(consolidated_reports_router)
@@ -3555,7 +3558,7 @@ def get_hospitals(
         if status:
             query = query.eq('collaboration_status', status)
 
-        response = query.range(skip, skip + limit - 1).execute()
+        response = query.order('id').range(skip, skip + limit - 1).execute()
         rows = response.data or []
 
         # Attach clinical-practice student + linked-lead counts (one query each,
@@ -4016,7 +4019,9 @@ def get_audit_logs(
 
 
 @app.get("/api/admin/lead-update-activity",
-         dependencies=[Depends(require_permission(P.VIEW_AUDIT_LOGS, P.VIEW_TEAM_ANALYTICS))])
+         # CREATE_LEAD = everyone who works leads; a counselor only ever gets their own rows (scoped below)
+         dependencies=[Depends(require_permission(P.VIEW_AUDIT_LOGS, P.VIEW_TEAM_ANALYTICS, P.CREATE_LEAD)),
+                       Depends(require_page("/activity", "/lead-update-activity"))])
 def get_lead_update_activity(
     date: Optional[str] = None,        # YYYY-MM-DD — single day (legacy)
     date_from: Optional[str] = None,   # YYYY-MM-DD — range start (inclusive)
@@ -4307,7 +4312,7 @@ def get_followups_today(request: Request, assigned_to: Optional[str] = None):
             offset = 0
             page_size = 1000
             while True:
-                batch = build_query().range(offset, offset + page_size - 1).execute()
+                batch = build_query().order('id').range(offset, offset + page_size - 1).execute()
                 page = batch.data or []
                 rows.extend(page)
                 if len(page) < page_size:
@@ -4405,6 +4410,7 @@ def get_followups_today(request: Request, assigned_to: Optional[str] = None):
 # did shows immediately; between changes, many people opening the page cost one set of queries.
 _FOLLOWUP_ROWS = _cache_mod.TTLCache(maxsize=64, ttl=30)
 _FOLLOWUP_COUNTS = _cache_mod.TTLCache(maxsize=64, ttl=30)
+_FOLLOWUP_TEAM = _cache_mod.TTLCache(maxsize=32, ttl=120)   # a summary: two minutes old is fine
 _cache_mod.on_lead_cache_cleared(_FOLLOWUP_ROWS.clear)
 _cache_mod.on_lead_cache_cleared(_FOLLOWUP_COUNTS.clear)
 
@@ -4444,6 +4450,34 @@ def followups_list(tab: str = "overdue", skip: int = Query(0, ge=0), limit: int 
         raise HTTPException(status_code=503, detail="Couldn't load follow-ups right now - please retry")
 
 
+@app.get("/api/followups/team")
+def followups_team(current_user: dict = Depends(require_permission(P.VIEW_TEAM_ANALYTICS))):
+    """Who is behind: late, very late, due today and no-next-step leads per person, for the caller's team."""
+    scope = rbac.lead_scope_names(current_user)
+    win = followups.windows(datetime.utcnow())
+    key = ("team", None if scope is None else tuple(sorted(scope)), str(win["today"]))
+    try:
+        rows = _FOLLOWUP_TEAM.get(key)
+        if rows is None:
+            rows = followups.team_summary(supabase_data.client, win, scope)
+            _FOLLOWUP_TEAM[key] = rows
+        return {"people": rows, "today": str(win["today"])}
+    except Exception as e:
+        logger.error(f"followups_team failed: {e}", exc_info=True)
+        raise HTTPException(status_code=503, detail="Couldn't load the team's follow-ups right now - please retry")
+
+
+@app.get("/api/followups/queue")
+def followups_queue(limit: int = Query(15, ge=1, le=50), current_user: dict = Depends(current_active_user)):
+    """Work these first: a short ranked list from the caller's own leads, each with the reason it is there."""
+    win = followups.windows(datetime.utcnow())
+    try:
+        return followups.work_queue(supabase_data.client, win, [rbac.user_identity(current_user)], limit)
+    except Exception as e:
+        logger.error(f"followups_queue failed: {e}", exc_info=True)
+        raise HTTPException(status_code=503, detail="Couldn't load your work list right now - please retry")
+
+
 def _fetch_all_leads(columns: str, filters: dict = None, date_from: str = None,
                       date_to: str = None, date_column: str = 'created_at',
                       assigned_to_in: Optional[list] = None) -> list:
@@ -4474,7 +4508,8 @@ def _fetch_all_leads(columns: str, filters: dict = None, date_from: str = None,
             q = q.gte(date_column, date_from)
         if date_to:
             q = q.lte(date_column, date_to)
-        batch = (q.range(offset, offset + page_size - 1).execute().data or [])
+        # A fixed order is essential: without one, pages can overlap and leads are counted twice or missed.
+        batch = (q.order('id').range(offset, offset + page_size - 1).execute().data or [])
         results.extend(batch)
         if len(batch) < page_size:
             break
@@ -4520,7 +4555,7 @@ def get_dashboard_stats(request: Request, created_from: Optional[str] = None, cr
         def _window_stats(gte_dt, lt_dt):
             q = supabase_data.client.table('leads').select('status,actual_revenue,ai_segment') \
                 .gte('created_at', gte_dt.isoformat()).lt('created_at', lt_dt.isoformat())
-            q = _scope_q(q)
+            q = _scope_q(q).order('id')
             rows = []
             offset = 0
             while True:
@@ -4594,7 +4629,7 @@ def get_dashboard_stats(request: Request, created_from: Optional[str] = None, cr
         _rev_offset = 0
         while True:
             _rq = _scope_q(supabase_data.client.table('leads').select('expected_revenue'))
-            _rr = _rq.range(_rev_offset, _rev_offset + 999).execute()
+            _rr = _rq.order('id').range(_rev_offset, _rev_offset + 999).execute()
             _batch = _rr.data or []
             expected_revenue += sum(l.get('expected_revenue', 0) or 0 for l in _batch)
             if len(_batch) < 1000:
@@ -4606,7 +4641,7 @@ def get_dashboard_stats(request: Request, created_from: Optional[str] = None, cr
         _sc_offset = 0
         while True:
             _sq = _scope_q(supabase_data.client.table('leads').select('ai_score').not_.is_('ai_score', 'null'))
-            _sr = _sq.range(_sc_offset, _sc_offset + 999).execute()
+            _sr = _sq.order('id').range(_sc_offset, _sc_offset + 999).execute()
             _batch = _sr.data or []
             scores.extend(l.get('ai_score', 0) for l in _batch if l.get('ai_score'))
             if len(_batch) < 1000:
@@ -4763,6 +4798,9 @@ def get_counselor_performance(current_user: dict = Depends(current_active_user))
         return []
 
 
+_PERF_CACHE = _cache_mod.TTLCache(maxsize=64, ttl=600)
+
+
 @app.get("/api/counselors/performance-comparison",
          dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
 def get_counselor_performance_comparison(
@@ -4771,7 +4809,7 @@ def get_counselor_performance_comparison(
     current_user: dict = Depends(current_active_user),
 ):
     """Deeper counselor performance: response time, follow-up cadence, and
-    objection-mix, benchmarked against the team average. Cached 1 minute per
+    objection-mix, benchmarked against the team average. Cached 10 minutes per
     visibility scope — this scans the full notes/activities tables, which is
     too expensive to run on every dashboard refresh.
 
@@ -4785,18 +4823,29 @@ def get_counselor_performance_comparison(
 
     _scope = rbac.lead_scope_names(current_user)   # None => unrestricted
     _ck = f"counselor_performance_comparison:{rbac.scope_cache_suffix(current_user)}:{created_from}:{created_to}"
-    if _ck in STATS_CACHE:
-        return STATS_CACHE[_ck]
+    if _ck in _PERF_CACHE:
+        return _PERF_CACHE[_ck]
 
     try:
         leads = _fetch_all_leads('id,assigned_to,status,primary_objection,created_at',
                                   date_from=created_from, date_to=created_to,
                                   assigned_to_in=_scope)
 
+        # Response time and note rhythm come from the database in one call; without the function
+        # (migration 20261229) every note and activity has to be downloaded instead.
+        touch = None
+        try:
+            touch = supabase_data.client.rpc("counselor_touch_stats", {
+                "p_assigned_to": _scope, "p_from": created_from, "p_to": created_to}).execute().data
+        except Exception as e:
+            logger.warning(f"counselor_touch_stats unavailable, scanning: {e}")
+        if not isinstance(touch, dict):
+            touch = None
+
         def _fetch_all_table(table, columns, page_size=1000):
             rows, start = [], 0
             while True:
-                resp = supabase_data.client.table(table).select(columns).range(start, start + page_size - 1).execute()
+                resp = supabase_data.client.table(table).select(columns).order('id').range(start, start + page_size - 1).execute()
                 batch = resp.data or []
                 rows.extend(batch)
                 if len(batch) < page_size:
@@ -4804,8 +4853,8 @@ def get_counselor_performance_comparison(
                 start += page_size
             return rows
 
-        notes = _fetch_all_table('notes', 'lead_id,created_at')
-        activities = _fetch_all_table('activities', 'lead_id,created_at')
+        notes = [] if touch is not None else _fetch_all_table('notes', 'lead_id,created_at')
+        activities = [] if touch is not None else _fetch_all_table('activities', 'lead_id,created_at')
 
         notes_by_lead, activities_by_lead = {}, {}
         for n in notes:
@@ -4859,13 +4908,14 @@ def get_counselor_performance_comparison(
 
         results = []
         for counselor, b in counselor_data.items():
+            t = (touch or {}).get(counselor) or {}
             results.append({
                 'name': counselor,
                 'total_leads': b['total_leads'],
                 'enrolled': b['enrolled'],
                 'conversion_rate': round((b['enrolled'] / b['total_leads'] * 100) if b['total_leads'] else 0, 2),
-                'avg_response_hours': _avg(b['response_hours']),
-                'avg_days_between_notes': _avg(b['note_gaps_days']),
+                'avg_response_hours': t.get('response_hours') if touch is not None else _avg(b['response_hours']),
+                'avg_days_between_notes': t.get('note_gap_days') if touch is not None else _avg(b['note_gaps_days']),
                 'top_objection': (max(b['objections'], key=b['objections'].get) if b['objections'] else None),
                 'objection_distribution': b['objections'],
                 'sample_size_warning': b['enrolled'] < 3,
@@ -4887,7 +4937,7 @@ def get_counselor_performance_comparison(
                 'avg_days_between_notes': _avg(all_gaps),
             },
         }
-        STATS_CACHE[_ck] = _result
+        _PERF_CACHE[_ck] = _result
         return _result
     except Exception as e:
         logger.error("Error getting counselor performance comparison: {}", e)
@@ -5145,7 +5195,7 @@ def pipeline_stage(stage_id: str, skip: int = Query(0, ge=0), limit: int = Query
 
 
 @app.get("/api/analytics/breakdown",
-         dependencies=[Depends(require_permission(P.VIEW_ANALYTICS))])
+         dependencies=[Depends(require_permission(P.VIEW_ANALYTICS)), Depends(require_page("/analytics"))])
 def analytics_breakdown_endpoint(created_from: Optional[str] = None, created_to: Optional[str] = None,
                                  current_user: dict = Depends(current_active_user)):
     """Per-counselor status counts + booked revenue, and lead counts by source and course.
@@ -5456,7 +5506,7 @@ def assign_all_unassigned(
     unassigned = []
     _ua_offset = 0
     while True:
-        _ua_resp = supabase_data.client.table('leads').select('lead_id').is_('assigned_to', 'null').range(_ua_offset, _ua_offset + 999).execute()
+        _ua_resp = supabase_data.client.table('leads').select('lead_id').is_('assigned_to', 'null').order('id').range(_ua_offset, _ua_offset + 999).execute()
         _ua_batch = _ua_resp.data or []
         unassigned.extend(_ua_batch)
         if len(_ua_batch) < 1000:
@@ -6282,7 +6332,7 @@ def readiness_check():
         logger.error(f"Readiness check failed: {e}")
         raise HTTPException(status_code=503, detail={"status": "not_ready", "reason": str(e)})
 
-@app.get("/metrics")
+@app.get("/metrics", dependencies=[Depends(rbac.require_super_admin)])
 def metrics():
     """Prometheus metrics endpoint"""
     if not PROMETHEUS_ENABLED:
@@ -6650,90 +6700,86 @@ async def interakt_webhook(request: FARequest):
     return {"status": "ok"}
 
 
-@app.post("/api/upload")
-async def upload_file(file: UploadFile = File(...)):
-    """Upload a file to Supabase Storage and return its public URL"""
-    from supabase_client import supabase_manager
-
-    client = supabase_manager.client
-    if not client:
-        raise HTTPException(status_code=500, detail="Storage not available")
-
-    content = await file.read()
-    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "bin"
-    storage_path = f"chat/{_uuid.uuid4()}.{ext}"
-    bucket = "chat-media"
-
-    try:
-        client.storage.from_(bucket).upload(
-            storage_path,
-            content,
-            {"content-type": file.content_type or "application/octet-stream"}
-        )
-        public_url = client.storage.from_(bucket).get_public_url(storage_path)
-        return {"url": public_url, "filename": file.filename, "content_type": file.content_type}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
-
-
 # ============================================================
 # ADMIN DASHBOARD ENDPOINTS
 # ============================================================
 
+def _when_ist(value):
+    """A stored timestamp as naive IST. The database holds UTC, sometimes with an offset and sometimes without."""
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=_timezone.utc)
+    return dt.astimezone(_IST).replace(tzinfo=None)
+
+
+def _enrolled_when(lead):
+    # enrolled_at is the real date; updated_at / created_at only for leads enrolled before it existed
+    return _when_ist(lead.get('enrolled_at') or lead.get('updated_at') or lead.get('created_at'))
+
+
+def _pct_change(now, before):
+    if not before:
+        return 100.0 if now else 0.0
+    return round((now - before) / before * 100, 1)
+
+
 @app.get("/api/admin/stats",
          dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
-@cache_async_result(STATS_CACHE, "admin_stats")
-def get_admin_stats():
-    """Admin dashboard: total revenue, leads, conversion rate, trends - SUPABASE ONLY"""
-
+def get_admin_stats(current_user: dict = Depends(current_active_user)):
+    """Admin dashboard cards. Revenue is the agreed fee of enrolled students (actual_revenue), the same
+    figure as the Payments page. Trends compare this month so far with the same days of last month.
+    Limited to the caller's team, like every other dashboard."""
+    _scope = rbac.lead_scope_names(current_user)
+    _ck = f"admin_stats:{rbac.scope_cache_suffix(current_user)}"
+    if _ck in STATS_CACHE:
+        return STATS_CACHE[_ck]
     try:
-        # Paginate to get ALL leads (Supabase default cap is 1000 rows)
-        leads = []
-        _offset = 0
-        while True:
-            _resp = supabase_data.client.table('leads').select('status,ai_segment,expected_revenue,created_at').range(_offset, _offset + 999).execute()
-            _batch = _resp.data or []
-            leads.extend(_batch)
-            if len(_batch) < 1000:
-                break
-            _offset += 1000
-
-        total_leads = len(leads)
-        enrolled = sum(1 for l in leads if l.get('status') == 'Enrolled')
-        hot_leads = sum(1 for l in leads if l.get('ai_segment') == 'Hot')
-
-        # Revenue from enrolled leads
-        total_revenue = sum(l.get('expected_revenue', 0) or 0 for l in leads if l.get('status') == 'Enrolled')
-        
-        # This month vs last month
-        from datetime import datetime, timedelta
-        now = datetime.utcnow()
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        last_month_start = (month_start - timedelta(days=1)).replace(day=1)
-        
-        this_month_leads = sum(1 for l in leads if l.get('created_at') and datetime.fromisoformat(l['created_at'].replace('Z', '+00:00')) >= month_start)
-        last_month_leads = sum(1 for l in leads if l.get('created_at') and last_month_start <= datetime.fromisoformat(l['created_at'].replace('Z', '+00:00')) < month_start)
-        
-        leads_trend = ((this_month_leads - last_month_leads) / max(last_month_leads, 1)) * 100
-        conversion_rate = (enrolled / max(total_leads, 1)) * 100
-        
-        return {
-            "total_revenue": total_revenue,
-            "total_leads": total_leads,
-            "enrolled": enrolled,
-            "hot_leads": hot_leads,
-            "conversion_rate": round(conversion_rate, 2),
-            "avg_conversion_rate": round(conversion_rate, 2),
-            "revenue_trend": 0,
-            "leads_trend": round(leads_trend, 2),
-            "conversion_trend": 0,
-            "this_month_leads": this_month_leads,
-        }
+        leads = _fetch_all_leads('status,ai_segment,actual_revenue,created_at,updated_at,enrolled_at', assigned_to_in=_scope)
+        users = supabase_data.get_all_users()
     except Exception as e:
         logger.error(f"Admin stats error: {e}")
-        return {"total_revenue": 0, "total_leads": 0, "enrolled": 0, "hot_leads": 0,
-                "conversion_rate": 0, "avg_conversion_rate": 0, "revenue_trend": 0,
-                "leads_trend": 0, "conversion_trend": 0, "this_month_leads": 0}
+        raise HTTPException(status_code=503, detail="Couldn't load the dashboard figures right now - please retry")
+
+    now = datetime.now(_IST).replace(tzinfo=None)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    last_start = (month_start - timedelta(days=1)).replace(day=1)
+    last_same_point = min(last_start + (now - month_start), month_start)
+
+    def _in(when, a, b):
+        return when is not None and a <= when < b
+
+    enrolled = [(l, _enrolled_when(l)) for l in leads if l.get('status') == 'Enrolled']
+    created = [_when_ist(l.get('created_at')) for l in leads]
+    fee = lambda l: l.get('actual_revenue') or 0  # noqa: E731
+    later = now + timedelta(days=1)
+    leads_now = sum(_in(c, month_start, later) for c in created)
+    leads_before = sum(_in(c, last_start, last_same_point) for c in created)
+    won_now = [l for l, w in enrolled if _in(w, month_start, later)]
+    won_before = [l for l, w in enrolled if _in(w, last_start, last_same_point)]
+    rate = round(len(enrolled) / max(len(leads), 1) * 100, 2)
+    result = {
+        "total_revenue": round(sum(fee(l) for l, _ in enrolled), 2),
+        "revenue_this_month": round(sum(map(fee, won_now)), 2),
+        "total_leads": len(leads),
+        "enrolled": len(enrolled),
+        "enrolled_this_month": len(won_now),
+        "hot_leads": sum(1 for l in leads if l.get('ai_segment') == 'Hot'),
+        "conversion_rate": rate,
+        "avg_conversion_rate": rate,
+        "revenue_trend": _pct_change(sum(map(fee, won_now)), sum(map(fee, won_before))),
+        "leads_trend": _pct_change(leads_now, leads_before),
+        "conversion_trend": _pct_change(len(won_now) / max(leads_now, 1), len(won_before) / max(leads_before, 1)),
+        "this_month_leads": leads_now,
+        "total_users": len(users),
+        "active_users": sum(1 for u in users if u.get('is_active')),
+    }
+    STATS_CACHE[_ck] = result
+    return result
 
 
 @app.get("/api/admin/team-performance",
@@ -6757,7 +6803,7 @@ def get_team_performance(current_user: dict = Depends(current_active_user)):
             counselors = [u for u in counselors if rbac.norm_name(u.get('full_name')) in _allow]
 
         # Paginate to get ALL leads (Supabase default cap is 1000 rows), scoped
-        all_leads = _fetch_all_leads('assigned_to,status,ai_segment,expected_revenue',
+        all_leads = _fetch_all_leads('assigned_to,status,ai_segment,actual_revenue',
                                      assigned_to_in=_scope)
 
         result = []
@@ -6767,8 +6813,8 @@ def get_team_performance(current_user: dict = Depends(current_active_user)):
             total = len(assigned)
             conversions = sum(1 for l in assigned if l.get('status') == 'Enrolled')
             hot = sum(1 for l in assigned if l.get('ai_segment') == 'Hot')
-            revenue = sum(l.get('expected_revenue', 0) or 0 for l in assigned if l.get('status') == 'Enrolled')
-            
+            revenue = sum(l.get('actual_revenue') or 0 for l in assigned if l.get('status') == 'Enrolled')
+
             result.append({
                 "id": u['id'],
                 "name": u['full_name'] or u['email'],
@@ -6797,25 +6843,29 @@ _FUNNEL_STAGE_ORDER = ["Fresh", "Follow Up", "Warm", "Hot", "Enrolled"]
 
 @app.get("/api/admin/funnel-analysis",
          dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
-@cache_async_result(STATS_CACHE, "admin_funnel_analysis")
-def get_funnel_analysis():
+def get_funnel_analysis(current_user: dict = Depends(current_active_user)):
     """Funnel analysis - SUPABASE ONLY.
 
     Returns both the raw per-status counts (`stages`) and an ordered funnel
     with drop-off between consecutive stages (`funnel`) - the admin dashboard
-    widget visualizes the latter."""
+    widget visualizes the latter. Limited to the caller's team."""
+    _scope = rbac.lead_scope_names(current_user)
+    _ck = f"admin_funnel_analysis:{rbac.scope_cache_suffix(current_user)}"
+    if _ck in STATS_CACHE:
+        return STATS_CACHE[_ck]
 
     try:
         # Per-status counts: one in-DB aggregate (jsonb), falling back to a scan.
+        # The aggregate covers every lead, so a team view counts its own rows.
         stages = {}
         try:
-            _sc = supabase_data.client.rpc("lead_status_counts").execute().data
+            _sc = supabase_data.client.rpc("lead_status_counts").execute().data if _scope is None else None
             if isinstance(_sc, dict) and _sc:
                 stages = {k: int(v) for k, v in _sc.items()}
         except Exception as e:
             logger.warning(f"lead_status_counts RPC unavailable, scanning: {e}")
         if not stages:
-            for lead in _fetch_all_leads('status'):
+            for lead in _fetch_all_leads('status', assigned_to_in=_scope):
                 status = lead.get('status', 'Unknown')
                 stages[status] = stages.get(status, 0) + 1
 
@@ -6827,10 +6877,12 @@ def get_funnel_analysis():
             funnel.append({"stage": stage_name, "count": count, "drop_rate": max(0.0, drop_rate)})
             prev_count = count if count > 0 else prev_count
 
-        return {
+        result = {
             "stages": [{'name': k, 'count': v} for k, v in stages.items()],
             "funnel": funnel,
         }
+        STATS_CACHE[_ck] = result
+        return result
     except Exception as e:
         logger.error("Funnel analysis error: {}", e)
         return {"stages": [], "funnel": []}
@@ -6838,43 +6890,27 @@ def get_funnel_analysis():
 
 @app.get("/api/admin/revenue-trend",
          dependencies=[Depends(require_permission(P.VIEW_ALL_REVENUE))])
-@cache_async_result(STATS_CACHE, "admin_revenue_trend")
-async def get_revenue_trend(days: int = 30):
-    """Admin dashboard: daily revenue trend for past N days - SUPABASE ONLY"""
-    
+def get_revenue_trend(days: int = Query(30, ge=1, le=366), current_user: dict = Depends(current_active_user)):
+    """Agreed fees of students enrolled on each of the past N days (IST), for the caller's team."""
+    _scope = rbac.lead_scope_names(current_user)
+    _ck = f"admin_revenue_trend:{days}:{rbac.scope_cache_suffix(current_user)}"
+    if _ck in STATS_CACHE:
+        return STATS_CACHE[_ck]
     try:
-        from collections import defaultdict
-        from datetime import datetime, timedelta
-        
-        cutoff = datetime.utcnow() - timedelta(days=days)
-        
-        # Get enrolled leads (paginated)
-        enrolled = _fetch_all_leads('status,expected_revenue,enrolled_at,updated_at,created_at', {'status': 'Enrolled'})
-
-        # Prefer the explicit enrollment date; fall back to updated_at/created_at
-        # only for legacy leads enrolled before enrolled_at existed.
-        def _enroll_date(l):
-            return l.get('enrolled_at') or l.get('updated_at') or l.get('created_at')
-
-        # Filter by cutoff date
-        enrolled = [l for l in enrolled if _enroll_date(l) and datetime.fromisoformat(_enroll_date(l).replace('Z', '+00:00')) >= cutoff]
-
-        daily = defaultdict(float)
-        for lead in enrolled:
-            date_str = _enroll_date(lead)
-            if date_str:
-                try:
-                    dt = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
-                    day_key = dt.strftime('%Y-%m-%d')
-                    daily[day_key] += lead.get('expected_revenue', 0) or 0
-                except:
-                    pass
-        
-        result = [{"date": k, "revenue": v} for k, v in sorted(daily.items())]
-        return result
+        enrolled = _fetch_all_leads('status,actual_revenue,enrolled_at,updated_at,created_at',
+                                    {'status': 'Enrolled'}, assigned_to_in=_scope)
     except Exception as e:
         logger.error(f"Revenue trend error: {e}")
-        return []
+        raise HTTPException(status_code=503, detail="Couldn't load the revenue trend right now - please retry")
+    today = datetime.now(_IST).date()
+    daily = {today - timedelta(days=n): 0.0 for n in range(days - 1, -1, -1)}
+    for lead in enrolled:
+        when = _enrolled_when(lead)
+        if when and when.date() in daily:
+            daily[when.date()] += lead.get('actual_revenue') or 0
+    result = [{"date": d.isoformat(), "revenue": round(v, 2)} for d, v in daily.items()]
+    STATS_CACHE[_ck] = result
+    return result
 
 
 # ============================================================
@@ -6899,56 +6935,45 @@ def get_user_stats(user_id: int, actor: dict = Depends(current_active_user)):
             raise HTTPException(status_code=404, detail="User not found")
 
         # Get all leads assigned to this user (include follow_up_date for today count)
-        response = supabase_data.client.table('leads').select(
-            'status,ai_segment,expected_revenue,created_at,follow_up_date'
-        ).eq('assigned_to', user['full_name']).execute()
-        assigned = response.data if response.data else []
+        assigned = _fetch_all_leads('status,ai_segment,actual_revenue,created_at,updated_at,enrolled_at,follow_up_date',
+                                    {'assigned_to': user['full_name']})
 
         total = len(assigned)
         enrolled = sum(1 for l in assigned if l.get('status') == 'Enrolled')
         hot = sum(1 for l in assigned if l.get('ai_segment') == 'Hot')
         warm = sum(1 for l in assigned if l.get('ai_segment') == 'Warm')
-        revenue = sum(l.get('expected_revenue', 0) or 0 for l in assigned if l.get('status') == 'Enrolled')
+        revenue = sum(l.get('actual_revenue') or 0 for l in assigned if l.get('status') == 'Enrolled')
         conversion_rate = round((enrolled / max(total, 1)) * 100, 2)
 
-        now = datetime.utcnow()
+        now = datetime.now(_IST).replace(tzinfo=None)     # the working day is IST
         today = now.date()
 
         # Leads created today
         today_leads = sum(
             1 for l in assigned
-            if l.get('created_at') and datetime.fromisoformat(
-                l['created_at'].replace('Z', '+00:00')
-            ).date() == today
+            if (c := _when_ist(l.get('created_at'))) and c.date() == today
         )
 
         # Follow-ups due today
         followups_today = sum(
             1 for l in assigned
-            if l.get('follow_up_date') and l['follow_up_date'][:10] == today.isoformat()
+            if not _is_terminal_status(l.get('status'))
+            and (f := _when_ist(l.get('follow_up_date'))) and f.date() == today
         )
 
         # Week-over-week trend: this week (last 7 days) vs the 7 days before that.
-        def _parse(l):
-            try:
-                return datetime.fromisoformat(l['created_at'].replace('Z', '+00:00')).replace(tzinfo=None)
-            except Exception:
-                return None
-
         this_week_cutoff = now - timedelta(days=7)
         last_week_cutoff = now - timedelta(days=14)
-        this_week = [l for l in assigned if (dt := _parse(l)) and dt >= this_week_cutoff]
-        last_week = [l for l in assigned if (dt := _parse(l)) and last_week_cutoff <= dt < this_week_cutoff]
+        this_week = [l for l in assigned if (dt := _when_ist(l.get('created_at'))) and dt >= this_week_cutoff]
+        last_week = [l for l in assigned if (dt := _when_ist(l.get('created_at'))) and last_week_cutoff <= dt < this_week_cutoff]
 
-        def _pct_change(curr, prev):
-            if prev == 0:
-                return 100.0 if curr > 0 else 0.0
-            return round((curr - prev) / prev * 100, 1)
-
-        this_week_enrolled = sum(1 for l in this_week if l.get('status') == 'Enrolled')
-        last_week_enrolled = sum(1 for l in last_week if l.get('status') == 'Enrolled')
-        this_week_revenue = sum(l.get('expected_revenue', 0) or 0 for l in this_week if l.get('status') == 'Enrolled')
-        last_week_revenue = sum(l.get('expected_revenue', 0) or 0 for l in last_week if l.get('status') == 'Enrolled')
+        # A sale counts in the week it was closed, not the week the lead arrived
+        won = [(l, _enrolled_when(l)) for l in assigned if l.get('status') == 'Enrolled']
+        won_this = [l for l, w in won if w and w >= this_week_cutoff]
+        won_last = [l for l, w in won if w and last_week_cutoff <= w < this_week_cutoff]
+        this_week_enrolled, last_week_enrolled = len(won_this), len(won_last)
+        this_week_revenue = sum(l.get('actual_revenue') or 0 for l in won_this)
+        last_week_revenue = sum(l.get('actual_revenue') or 0 for l in won_last)
         this_week_conv = round((this_week_enrolled / max(len(this_week), 1)) * 100, 2)
         last_week_conv = round((last_week_enrolled / max(len(last_week), 1)) * 100, 2)
 
@@ -7009,24 +7034,19 @@ def get_user_performance(user_id: int, days: int = 7,
         
         cutoff = datetime.utcnow() - timedelta(days=days)
         
-        # Get leads assigned to this user (paginated)
-        leads = _fetch_all_leads('status,created_at', {'assigned_to': user['full_name']})
+        leads = _fetch_all_leads('status,created_at,updated_at,enrolled_at', {'assigned_to': user['full_name']})
         
-        # Filter by cutoff
-        leads = [l for l in leads if l.get('created_at') and datetime.fromisoformat(l['created_at'].replace('Z', '+00:00')) >= cutoff]
-        
-        daily = defaultdict(lambda: {"leads": 0, "enrolled": 0})
+        today = datetime.now(_IST).date()
+        daily = {today - timedelta(days=n): {"leads": 0, "enrolled": 0} for n in range(days - 1, -1, -1)}
         for lead in leads:
-            try:
-                dt = datetime.fromisoformat(lead['created_at'].replace('Z', '+00:00'))
-                day_key = dt.strftime('%a')
-                daily[day_key]["leads"] += 1
-                if lead.get('status') == 'Enrolled':
-                    daily[day_key]["enrolled"] += 1
-            except:
-                pass
-        
-        return [{"day": k, **v} for k, v in daily.items()]
+            created = _when_ist(lead.get('created_at'))
+            if created and created.date() in daily:
+                daily[created.date()]["leads"] += 1
+            closed = _enrolled_when(lead) if lead.get('status') == 'Enrolled' else None
+            if closed and closed.date() in daily:
+                daily[closed.date()]["enrolled"] += 1
+
+        return [{"day": d.strftime('%a') if days <= 7 else d.strftime('%d/%m'), **v} for d, v in daily.items()]
     except HTTPException:
         raise
     except Exception as e:
@@ -7750,43 +7770,12 @@ def update_sla_config(data: SLAConfigUpdate):
         raise HTTPException(status_code=500, detail="Failed to update SLA config")
 
 
-@app.get("/api/admin/sla-compliance",
-         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
-def get_sla_compliance():
-    """
-    Returns per-lead SLA status for three rules:
-      1. first_contact  – first note logged within first_contact_hours of lead creation
-      2. followup       – follow_up_date not overdue by more than followup_response_hours
-      3. no_activity    – last_contact_date not older than no_activity_days (active leads only)
-
-    Aggregates by counselor and returns a breach list.
-    """
-    # Return empty structure for now - SLA compliance requires database migration
-    return {
-        "config": {
-            "first_contact_hours": 24,
-            "followup_response_hours": 24,
-            "no_activity_days": 7,
-        },
-        "overall": {
-            "total": 0,
-            "compliant": 0,
-            "breached": 0,
-            "pending": 0,
-            "compliance_rate": None,
-        },
-        "by_counselor": [],
-        "breaches": [],
-        "active_breaches": 0,
-    }
-
-
 # ============================================================
 # COHORT ANALYSIS
 # ============================================================
 
 @app.get("/api/admin/cohort-analysis",
-         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
+         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS)), Depends(require_page("/funnel"))])
 def get_cohort_analysis(current_user: dict = Depends(current_active_user)):
     """Cohort analysis grouped by signup month, with conversion-rate benchmarks - SUPABASE ONLY.
 
@@ -7923,7 +7912,7 @@ def get_cohort_analysis(current_user: dict = Depends(current_active_user)):
 # ============================================================
 
 @app.get("/api/admin/conversion-time",
-         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
+         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS)), Depends(require_page("/funnel"))])
 def get_conversion_time(created_from: Optional[str] = None, created_to: Optional[str] = None,
                               current_user: dict = Depends(current_active_user)):
     """Compute days from creation to enrollment, with histogram + breakdowns - SUPABASE ONLY.
@@ -8024,8 +8013,9 @@ def get_conversion_time(created_from: Optional[str] = None, created_to: Optional
 # ============================================================
 
 @app.get("/api/admin/source-analytics",
-         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS))])
-def get_source_analytics(created_from: Optional[str] = None, created_to: Optional[str] = None):
+         dependencies=[Depends(require_permission(P.VIEW_TEAM_ANALYTICS)), Depends(require_page("/analytics", "/meta-leads", "/website-leads"))])
+def get_source_analytics(created_from: Optional[str] = None, created_to: Optional[str] = None,
+                         current_user: dict = Depends(current_active_user)):
     """Per-source and per-campaign attribution metrics - SUPABASE ONLY"""
 
     def _aggregate(leads, group_key):
@@ -8039,7 +8029,7 @@ def get_source_analytics(created_from: Optional[str] = None, created_to: Optiona
             b["total"] += 1
             if lead.get("status") == "Enrolled":
                 b["enrolled"] += 1
-                b["revenue"] += lead.get("expected_revenue", 0) or 0
+                b["revenue"] += lead.get("actual_revenue") or 0
             if lead.get("ai_segment") == "Hot" or lead.get("status") == "Enrolled":
                 b["hot"] += 1
             b["potential"] += lead.get("expected_revenue", 0) or 0
@@ -8067,8 +8057,8 @@ def get_source_analytics(created_from: Optional[str] = None, created_to: Optiona
 
     try:
         all_leads = _fetch_all_leads(
-            "source,status,ai_segment,expected_revenue,ai_score,utm_source,utm_medium,utm_campaign",
-            date_from=created_from, date_to=created_to
+            "source,status,ai_segment,expected_revenue,actual_revenue,ai_score,utm_source,utm_medium,utm_campaign",
+            date_from=created_from, date_to=created_to, assigned_to_in=rbac.lead_scope_names(current_user)
         )
 
         sources_raw = _aggregate(all_leads, "source")

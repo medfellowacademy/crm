@@ -130,7 +130,7 @@ class SupabaseDataLayer:
                 ad_name=ad_name, meta_only=meta_only, utm_source=utm_source, utm_medium=utm_medium,
                 utm_campaign=utm_campaign))
             effective_limit = min(limit, 10000)
-            q = q.order('updated_at', desc=False, nullsfirst=False).order('created_at', desc=False)
+            q = q.order('updated_at', desc=False, nullsfirst=False).order('created_at', desc=False).order('id')
             return q, effective_limit
 
         def _fetch_pages(columns):
@@ -463,6 +463,7 @@ class SupabaseDataLayer:
                 batch = (
                     self.client.table('lead_submissions')
                     .select('lead_id,occurred_at,channel')
+                    .order('id')
                     .range(offset, offset + page_size - 1)
                     .execute()
                 )
@@ -498,7 +499,7 @@ class SupabaseDataLayer:
                 while True:
                     rows = (self.client.table('leads')
                             .select('id,submission_count,repeat_channels,first_submission_at,last_submission_at')
-                            .eq('is_repeated', True).range(off, off + page_size - 1).execute().data) or []
+                            .eq('is_repeated', True).order('id').range(off, off + page_size - 1).execute().data) or []
                     for row in rows:
                         current[row['id']] = row
                     if len(rows) < page_size:
@@ -615,6 +616,7 @@ class SupabaseDataLayer:
                 batch = (
                     self.client.table('leads')
                     .select(SELECT)
+                    .order('id')
                     .range(offset, offset + page_size - 1)
                     .execute()
                 )
@@ -936,7 +938,7 @@ class SupabaseDataLayer:
             page_size = 1000
             offset = 0
             while True:
-                resp = _q().range(offset, offset + page_size - 1).execute()
+                resp = _q().order('id').range(offset, offset + page_size - 1).execute()
                 batch = resp.data or []
                 all_leads.extend(batch)
                 if len(batch) < page_size:

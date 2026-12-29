@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, Typography, Button, Row, Col, Tag, Empty, Statistic, Spin } from 'antd';
 import { ArrowLeftOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { DEPARTMENTS, userDepartments, ADMIN_ONLY_PAGES } from '../config/departments';
+import { DEPARTMENTS, userDepartments, accessibleDeptPages } from '../config/departments';
 import { departmentsAPI } from '../api/api';
 import SalesDashboard from '../features/dashboards/SalesDashboard';
 import MarketingDashboard from '../features/dashboards/MarketingDashboard';
@@ -114,7 +114,9 @@ const DepartmentCard = ({ dept, pageCount, kpis, kpiLoading, onOpen }) => {
 // ── Per-department detail: page tiles + optional live dashboard ──────────────
 const DepartmentDetail = ({ dept, pages, onBack }) => {
   const navigate = useNavigate();
-  const Dashboard = DEPT_DASHBOARDS[dept.key];
+  // The live dashboards use team-wide figures, which a counselor's login may not read
+  const isCounselor = JSON.parse(localStorage.getItem('user') || '{}').role === 'Counselor';
+  const Dashboard = isCounselor ? null : DEPT_DASHBOARDS[dept.key];
   const Icon = dept.icon;
 
   return (
@@ -168,8 +170,7 @@ const DepartmentsPage = () => {
     refetchInterval: 120_000,
   });
 
-  const visiblePages = (dept) =>
-    dept.pages.filter(p => user.role === 'Super Admin' || !ADMIN_ONLY_PAGES.includes(p.key));
+  const visiblePages = (dept) => accessibleDeptPages(user, dept.key);
 
   if (openDept && accessibleKeys.includes(openDept)) {
     const dept = DEPARTMENTS[openDept];

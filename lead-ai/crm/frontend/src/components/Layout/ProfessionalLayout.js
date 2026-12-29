@@ -18,9 +18,9 @@ import {
 } from 'lucide-react';
 import SmartNotifications from '../../features/notifications/SmartNotifications';
 import { isFeatureEnabled } from '../../config/featureFlags';
-import { authAPI, aiSearchAPI, leadsAPI, usersAPI, dashboardAPI, coursesAPI, systemAPI } from '../../api/api';
+import { authAPI, aiSearchAPI, usersAPI, dashboardAPI, coursesAPI, systemAPI } from '../../api/api';
 import {
-  DEPARTMENTS, GENERAL_PAGES, COUNSELOR_PAGES, ADMIN_ONLY_PAGES, userDepartments,
+  DEPARTMENTS, GENERAL_PAGES, userDepartments, accessibleDeptPages,
 } from '../../config/departments';
 
 
@@ -178,13 +178,6 @@ const ProfessionalLayout = ({ children }) => {
   // Prefetch the most-used data when user hovers a nav item
   const prefetchRoute = useCallback((route) => {
     const stale = 10 * 60 * 1000;
-    if (route === '/leads' || route === '/pipeline' || route === '/lead-analysis') {
-      queryClient.prefetchQuery({
-        queryKey: ['prefetch', 'leads'],
-        queryFn: () => leadsAPI.getAll({ limit: 500 }).then(r => r.data),
-        staleTime: stale,
-      });
-    }
     if (route === '/dashboard' || route === '/followups') {
       queryClient.prefetchQuery({
         queryKey: ['prefetch', 'dashboard-stats'],
@@ -192,7 +185,7 @@ const ProfessionalLayout = ({ children }) => {
         staleTime: stale,
       });
     }
-    if (route === '/users' || route === '/user-activity' || route === '/lead-analysis' || route === '/lead-update-activity') {
+    if (route === '/users' || route === '/activity' || route === '/funnel') {
       queryClient.prefetchQuery({
         queryKey: ['prefetch', 'users'],
         queryFn: () => usersAPI.getAll().then(r => r.data),
@@ -233,8 +226,9 @@ const ProfessionalLayout = ({ children }) => {
     const dept = DEPARTMENTS[key];
     return {
       ...dept,
-      pages: dept.pages.filter(p =>
-        userRole === 'Super Admin' || !ADMIN_ONLY_PAGES.includes(p.key)
+      // Counselors already have their daily pages above, and Analytics is a tab of Reports.
+      pages: accessibleDeptPages(currentUser, key).filter(p =>
+        p.key !== '/analytics' && !counselorItems.some(c => c.key === p.key)
       ),
     };
   }).filter(g => g.pages.length > 0);

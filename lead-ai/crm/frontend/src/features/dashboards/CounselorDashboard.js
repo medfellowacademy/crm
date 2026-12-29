@@ -26,18 +26,18 @@ const CounselorDashboard = ({ user }) => {
     queryFn: () => userStatsAPI.getStats(user.id).then(res => res.data),
   });
 
-  // The few to call first (overdue, then due today) plus the true totals. The server scopes this to
-  // the signed-in counselor, so a long backlog never has to be downloaded to draw a short list.
-  const { data: followData, isLoading: followUpsLoading } = useQuery({
+  // Work these first: the server ranks this counselor's own leads and says why each one is there.
+  const { data: followData, isLoading: followUpsLoading, isError: followUpsError } = useQuery({
     queryKey: ['dash-followups'],
     queryFn: async () => {
-      const [late, today] = await Promise.all([
-        followupsAPI.list({ tab: 'overdue', limit: 5 }),
-        followupsAPI.list({ tab: 'today', limit: 5 }),
+      const [queue, counts] = await Promise.all([
+        followupsAPI.queue(15),
+        followupsAPI.list({ tab: 'today', limit: 1 }),
       ]);
       return {
-        items: [...late.data.items, ...today.data.items],
-        total: (late.data.counts?.overdue || 0) + (late.data.counts?.today || 0),
+        items: queue.data.items,
+        total: (counts.data.counts?.overdue || 0) + (counts.data.counts?.today || 0),
+        overdue: counts.data.counts?.overdue || 0,
       };
     },
     staleTime: 60 * 1000,
@@ -61,11 +61,11 @@ const CounselorDashboard = ({ user }) => {
       trend: stats?.leads_trend || 0,
     },
     {
-      title: "Today's Follow-ups",
+      title: 'Late + due today',
       value: followUpTotal,
       icon: Clock,
       color: '#f59e0b',
-      urgent: followUps.filter(f => (f.priority_score || 0) >= 50).length,
+      urgent: followData?.overdue || 0,
     },
     {
       title: 'Conversion Rate',
@@ -92,6 +92,44 @@ const CounselorDashboard = ({ user }) => {
         <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-base)' }}>
           Here's your performance overview
         </p>
+      </div>
+
+      {/* Work these first */}
+      <div style={{
+        background: 'var(--bg-secondary)', borderRadius: '12px', padding: 'var(--space-4)',
+        border: '1px solid var(--border-color)', marginBottom: 'var(--space-6)',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-3)' }}>
+          <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: '600', margin: 0 }}>Work these first</h3>
+          <button type="button" onClick={() => navigate('/followups')}
+            style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontWeight: 600 }}>
+            All follow-ups ({followUpTotal.toLocaleString('en-IN')})
+          </button>
+        </div>
+        {followUpsLoading ? (
+          <p style={{ color: 'var(--text-tertiary)' }}>Loading your list…</p>
+        ) : followUpsError ? (
+          <p style={{ color: 'var(--text-tertiary)' }}>Couldn't load your list. Refresh the page to try again.</p>
+        ) : followUps.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--text-tertiary)' }}>
+            <CheckCircle size={40} style={{ margin: '0 auto var(--space-3)', opacity: 0.3 }} />
+            <p>All caught up. Nothing is waiting for you.</p>
+          </div>
+        ) : followUps.map((f, i) => (
+          <button key={f.id} type="button" onClick={() => navigate(`/leads/${f.lead_id}`)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit',
+              padding: '10px 4px', background: 'none', border: 'none', borderTop: i ? '1px solid var(--border-color)' : 'none', cursor: 'pointer',
+            }}>
+            <span style={{ width: 24, color: 'var(--text-tertiary)', fontWeight: 600 }}>{i + 1}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ fontWeight: 600 }}>{f.full_name}</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}> · {f.status}{f.course_interested ? ` · ${f.course_interested}` : ''}</span>
+              <span style={{ display: 'block', fontSize: 13, color: f.days_overdue > 0 || f.due_passed ? '#b91c1c' : 'var(--text-secondary)' }}>{f.reason}</span>
+            </span>
+            <span style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{f.phone}</span>
+          </button>
+        ))}
       </div>
 
       {/* Stat Cards */}
@@ -173,7 +211,7 @@ const CounselorDashboard = ({ user }) => {
                 color: '#ef4444',
                 fontWeight: '500',
               }}>
-                {stat.urgent} urgent follow-ups
+                {stat.urgent.toLocaleString('en-IN')} already late
               </div>
             )}
           </motion.div>
@@ -244,92 +282,6 @@ const CounselorDashboard = ({ user }) => {
             </PieChart>
           </ResponsiveContainer>
         </div>
-      </div>
-
-      {/* Today's Follow-ups */}
-      <div style={{
-        background: 'var(--bg-secondary)',
-        borderRadius: '12px',
-        padding: 'var(--space-4)',
-        border: '1px solid var(--border-color)',
-      }}>
-        <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: '600', marginBottom: 'var(--space-4)' }}>
-          Follow-ups to do ({followUpTotal})
-        </h3>
-        
-        {followUpTotal === 0 ? (
-          <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--text-tertiary)' }}>
-            <CheckCircle size={40} style={{ margin: '0 auto var(--space-3)', opacity: 0.3 }} />
-            <p>All caught up! No follow-ups for today.</p>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {followUps.map((followUp) => (
-              <motion.div
-                key={followUp.id}
-                whileHover={{ x: 4 }}
-                style={{
-                  padding: 'var(--space-3)',
-                  background: 'var(--bg-primary)',
-                  borderRadius: '8px',
-                  border: `1px solid ${(followUp.priority_score || 0) >= 50 ? '#ef4444' : 'var(--border-color)'}`,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 'var(--text-base)', fontWeight: '600', marginBottom: '4px' }}>
-                    {followUp.full_name}
-                  </div>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                    {followUp.next_action || 'Follow-up required'}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                  {(followUp.priority_score || 0) >= 50 && (
-                    <span style={{
-                      padding: '4px 8px',
-                      background: '#ef444415',
-                      color: '#ef4444',
-                      borderRadius: '6px',
-                      fontSize: 'var(--text-xs)',
-                      fontWeight: '600',
-                    }}>
-                      URGENT
-                    </span>
-                  )}
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => navigate(`/leads/${followUp.lead_id}`)}
-                    style={{
-                      padding: '8px 16px',
-                      background: 'var(--color-primary)',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '6px',
-                      fontSize: 'var(--text-sm)',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Contact Now
-                  </motion.button>
-                </div>
-              </motion.div>
-            ))}
-            {followUpTotal > followUps.length && (
-              <button
-                type="button" onClick={() => navigate('/followups')}
-                style={{ alignSelf: 'center', background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600, padding: '8px' }}
-              >
-                View all {followUpTotal} follow-ups
-              </button>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

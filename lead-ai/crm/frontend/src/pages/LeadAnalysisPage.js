@@ -61,6 +61,7 @@ import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { leadsAPI, usersAPI, coursesAPI } from '../api/api';
+import { parseUTC } from '../utils/time';
 
 dayjs.extend(duration);
 dayjs.extend(relativeTime);
@@ -89,7 +90,7 @@ const LeadAnalysisPage = () => {
   const rangeTo   = dateRange?.[1]?.endOf('day').toISOString();
   const { data: leadsData, isLoading: leadsLoading, refetch: refetchLeads } = useQuery({
     queryKey: ['lead-analysis-leads', rangeFrom, rangeTo],
-    queryFn: () => leadsAPI.getAll({ limit: 10000, created_from: rangeFrom, created_to: rangeTo }).then(res => res.data),
+    queryFn: () => leadsAPI.getEvery({ created_from: rangeFrom, created_to: rangeTo }).then(leads => ({ leads })),
     enabled: !!(rangeFrom && rangeTo),
     staleTime: 2 * 60 * 1000,
     placeholderData: (prev) => prev,
@@ -112,13 +113,13 @@ const LeadAnalysisPage = () => {
   // Calculate lead age in days
   const calculateLeadAge = (createdAt) => {
     if (!createdAt) return 0;
-    return dayjs().diff(dayjs(createdAt), 'days');
+    return dayjs().diff(parseUTC(createdAt), 'days');
   };
 
   // Calculate days since last update
   const calculateDaysSinceUpdate = (updatedAt) => {
     if (!updatedAt) return 0;
-    return dayjs().diff(dayjs(updatedAt), 'days');
+    return dayjs().diff(parseUTC(updatedAt), 'days');
   };
 
   // Filter leads — inclusive boundary dates, course derived from actual lead data
@@ -128,7 +129,7 @@ const LeadAnalysisPage = () => {
     const to   = dateRange[1].endOf('day');
 
     return leads.filter(lead => {
-      const leadDate = dayjs(lead.created_at);
+      const leadDate = parseUTC(lead.created_at) || dayjs(0);
       const matchesDate    = !leadDate.isBefore(from) && !leadDate.isAfter(to);
       const matchesCountry = selectedCountry === 'all' || lead.country === selectedCountry;
       const matchesCourse  = selectedCourse  === 'all' || lead.course_interested === selectedCourse;
@@ -160,7 +161,7 @@ const LeadAnalysisPage = () => {
       l.phone || '',
       l.email || '',
       l.assigned_to || '',
-      l.created_at ? new Date(l.created_at).toLocaleDateString('en-GB') : '',
+      l.created_at ? parseUTC(l.created_at).format('DD/MM/YYYY') : '',
     ]);
     const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -506,8 +507,8 @@ tbody td{border-bottom:1px solid #f1f5f9;vertical-align:middle}
       calculateLeadAge(l.created_at),
       calculateDaysSinceUpdate(l.updated_at),
       l.potential_revenue || 0,
-      l.created_at ? dayjs(l.created_at).format('DD/MM/YYYY') : '',
-      l.updated_at ? dayjs(l.updated_at).format('DD/MM/YYYY') : '',
+      l.created_at ? parseUTC(l.created_at).format('DD/MM/YYYY') : '',
+      l.updated_at ? parseUTC(l.updated_at).format('DD/MM/YYYY') : '',
     ]);
     const leadSheet = XLSX.utils.aoa_to_sheet([leadHeaders, ...leadRows]);
     leadSheet['!cols'] = [

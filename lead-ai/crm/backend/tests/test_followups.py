@@ -191,3 +191,34 @@ def test_follow_ups_with_missing_or_broken_dates_never_break_the_list():
         p = fu.page(rows, WIN, skip=0, limit=10, sort=mode, tab="overdue")
         assert p["total"] == 4
     assert fu.item(rows[0], WIN)["days_overdue"] == 0
+
+
+# ── team view and "work these first" ─────────────────────────────────────────
+
+def test_team_summary_counts_each_person_and_puts_the_most_behind_first():
+    db = sample_db()
+    db.rows += [lead(20, utc(2026, 10, 1, 9)), lead(21, utc(2026, 11, 17, 9), assigned_to=None)]
+    team = fu.team_summary(db, WIN, None)
+    assert team[0] == {"name": "Asha", "overdue": 2, "over_30": 1, "today": 1, "unscheduled": 1, "oldest_days": 48}
+    assert {p["name"] for p in team} == {"Asha", "Ravi", "Unassigned"}
+    assert [p["name"] for p in fu.team_summary(db, WIN, ["Ravi"])] == ["Ravi"]
+
+
+def test_work_queue_order_reasons_and_scope():
+    db = sample_db()
+    db.rows += [lead(20, utc(2026, 9, 1, 9), ai_score=99)]
+    q = fu.work_queue(db, WIN, ["Asha"], limit=10)
+    assert [i["lead_id"] for i in q["items"]] == ["L7", "L3", "L6", "L1", "L20"]    # new, today, hot undated, late, very old
+    assert q["items"][0]["reason"] == "New lead, not contacted yet" and q["items"][3]["reason"] == "2 days late"
+    assert fu.work_queue(db, WIN, ["Asha"], limit=2)["total"] == 5
+
+
+def test_queue_is_always_the_callers_own_and_team_needs_a_leader(api, monkeypatch):
+    assert api.get_("/api/followups/queue").json() == {"items": [], "total": 0}      # "Boss" owns no leads
+    main._FOLLOWUP_TEAM.clear()
+    assert {p["name"] for p in api.get_("/api/followups/team").json()["people"]} == {"Asha", "Ravi"}
+    monkeypatch.setattr(main.supabase_data, "get_user_by_email", lambda email, raise_on_error=False: {
+        "id": 3, "full_name": "Asha", "email": "s@x.in", "role": "Counselor", "is_active": True, "restrictions": {}})
+    assert api.get_("/api/followups/team").status_code == 403
+    assert api.get_("/api/followups/queue").json()["total"] == 4
+    main._FOLLOWUP_TEAM.clear()

@@ -23,6 +23,12 @@ export const SEGMENT_OPTIONS = ['Hot', 'Warm', 'Cold', 'Junk'];
 export const TERMINAL_STATUSES = new Set([
   'Enrolled', 'Junk', 'Not Interested', 'Dropped', 'TMT No Response', 'Test Lead',
 ]);
+// Working statuses: someone must have a next step on the lead, so saving one asks for a follow-up date.
+// Mirrors backend/followups.py UNSCHEDULED_STATUSES.
+export const NEEDS_FOLLOW_UP = new Set([
+  'Follow Up', 'Warm', 'Hot', 'Will Enroll Later', 'Re-assigned Lead',
+]);
+export const missingFollowUp = (status, date) => NEEDS_FOLLOW_UP.has(status) && !date;
 export const isTerminalStatus = (s) => TERMINAL_STATUSES.has(s);
 
 export const STATUS_COLOR_MAP = {

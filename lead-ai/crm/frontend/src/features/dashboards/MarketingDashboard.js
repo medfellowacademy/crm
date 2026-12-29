@@ -46,7 +46,7 @@ const MarketingDashboard = () => {
 
   const { data: websiteLeads = [] } = useQuery({
     queryKey: ['marketing-website-leads'],
-    queryFn: () => leadsAPI.getAll({ source: 'Website', limit: 2000 }).then(r => r.data?.leads || []),
+    queryFn: () => leadsAPI.getEvery({ source: 'Website' }),
   });
 
   const { data: metaStatus } = useQuery({
@@ -117,7 +117,7 @@ const MarketingDashboard = () => {
             title="Lead Volume by Source"
             bordered={false}
             style={{ borderRadius: 12, height: '100%' }}
-            extra={<Button size="small" type="link" icon={<ArrowRightOutlined />} onClick={() => navigate('/analytics')}>Full Analytics</Button>}
+            extra={<Button size="small" type="link" icon={<ArrowRightOutlined />} onClick={() => navigate('/reports?tab=analytics')}>Full Analytics</Button>}
           >
             {volumeData.length === 0 ? <Empty description="No source data" /> : (
               <ResponsiveContainer width="100%" height={260}>
@@ -157,8 +157,8 @@ const MarketingDashboard = () => {
             <Space size="large" wrap>
               <Button onClick={() => navigate('/website-leads')}>Website Leads</Button>
               <Button onClick={() => navigate('/meta-leads')}>Meta Leads</Button>
-              <Button onClick={() => navigate('/analytics')}>Full Analytics</Button>
-              <Button onClick={() => navigate('/conversion-time')}>Conversion Time</Button>
+              <Button onClick={() => navigate('/reports?tab=analytics')}>Full Analytics</Button>
+              <Button onClick={() => navigate('/funnel?tab=speed')}>Conversion Time</Button>
             </Space>
           </Card>
         </Col>

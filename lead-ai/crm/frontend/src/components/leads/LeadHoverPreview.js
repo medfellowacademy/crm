@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useQuery } from '@tanstack/react-query';
 import { callTimingAPI } from '../../api/api';
+import { parseUTC } from '../../utils/time';
 
 dayjs.extend(relativeTime);
 
@@ -95,12 +96,12 @@ const PreviewCard = ({ lead, pos, onMouseEnter, onMouseLeave }) => {
   const left = pos.x + 20 + CARD_W > vw ? pos.x - CARD_W - 12 : pos.x + 20;
   const top  = pos.y + CARD_H > vh - 16  ? vh - CARD_H - 16    : pos.y;
 
-  const followDate = lead.follow_up_date ? dayjs(lead.follow_up_date) : null;
+  const followDate = lead.follow_up_date ? parseUTC(lead.follow_up_date) : null;
   const isOverdue  = followDate && followDate.isBefore(dayjs(), 'day');
   const isToday    = followDate && followDate.isSame(dayjs(), 'day');
 
   const lastContact = lead.last_contact_date
-    ? dayjs(lead.last_contact_date).fromNow()
+    ? parseUTC(lead.last_contact_date).fromNow()
     : 'No contact yet';
 
   const waPhone = (lead.whatsapp || lead.phone || '').replace(/[^\d+]/g, '');

@@ -6,6 +6,7 @@ import dayjs from 'dayjs';
 import { paymentsAPI } from '../../api/api';
 import { fmtBoth as fmt } from '../../utils/finance';
 import PayEmiModal from './PayEmiModal';
+import { parseUTC } from '../../utils/time';
 
 const { Text } = Typography;
 const ageColor = (d) => (d > 60 ? 'red' : d > 30 ? 'volcano' : d > 7 ? 'orange' : 'gold');
@@ -144,7 +145,7 @@ export default function OverdueTab({ onChanged }) {
               return (
                 <div style={{ fontSize: 12 }}>
                   <div>{f.note}</div>
-                  <Text type="secondary">{f.created_by} · {dayjs(f.created_at).format('DD/MM')}{f.promised_date ? ` · promised ${dayjs(f.promised_date).format('DD/MM')}` : ''}</Text>
+                  <Text type="secondary">{f.created_by} · {parseUTC(f.created_at).format('DD/MM')}{f.promised_date ? ` · promised ${dayjs(f.promised_date).format('DD/MM')}` : ''}</Text>
                 </div>
               );
             } },

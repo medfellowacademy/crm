@@ -16,6 +16,8 @@ export const featureFlags = {
   // Phase 3 - Advanced Features
   AI_ACTIVITY_SUMMARY: process.env.REACT_APP_FEATURE_AI_SUMMARY !== 'false',
   WEBSOCKET_NOTIFICATIONS: process.env.REACT_APP_FEATURE_WEBSOCKET === 'true',
+  // In-CRM WhatsApp inbox: never used so far. Off = the WhatsApp buttons open the chat in WhatsApp itself.
+  WHATSAPP_CHAT: process.env.REACT_APP_FEATURE_WHATSAPP_CHAT === 'true',
   PAYMENT_TRACKING: process.env.REACT_APP_FEATURE_PAYMENT_TRACKING !== 'false',
 };
 

@@ -77,13 +77,22 @@ const UsersPage = () => {
   // /api/users returns a plain array (not {users:[...]})
   const users = Array.isArray(usersData) ? usersData : (usersData?.users || []);
 
-  // Fetch leads
-  const { data: leadsData } = useQuery({
-    queryKey: ['leads'],
-    queryFn: () => leadsAPI.getAll({ limit: 500 }).then(res => res.data)
+  // How many leads each person holds, counted by the server over every lead
+  const { data: leadCounts = {} } = useQuery({
+    queryKey: ['lead-counts-by-owner'],
+    queryFn: () => leadsAPI.getSummary({}).then(res => res.data?.facets?.assigned_to || {}),
+    staleTime: 60_000,
   });
-  
-  const leads = leadsData?.leads || [];
+  const leadCount = (name) => leadCounts[name] || 0;
+
+  // One person's leads, a page at a time, when "View Leads" is opened
+  const [leadsPage, setLeadsPage] = useState(1);
+  const { data: ownerLeads, isLoading: ownerLeadsLoading } = useQuery({
+    queryKey: ['owner-leads', selectedUser?.full_name, leadsPage],
+    queryFn: () => leadsAPI.getAll({ assigned_to: selectedUser.full_name, limit: 10, skip: (leadsPage - 1) * 10 }).then(res => res.data),
+    enabled: leadsModalVisible && !!selectedUser?.full_name,
+    placeholderData: (prev) => prev,
+  });
 
   // Mutations
   const createUserMutation = useMutation({
@@ -239,7 +248,6 @@ const UsersPage = () => {
   // Convert to Ant Design Tree format
   const convertToTreeData = (nodes) => {
     return nodes.map(node => {
-      const assignedLeads = leads.filter(l => l.assigned_to === node.full_name);
       return {
         title: (
           <div style={{ padding: '8px 0' }}>
@@ -258,7 +266,7 @@ const UsersPage = () => {
                     {node.role}
                   </Tag>
                   <Badge 
-                    count={assignedLeads.length} 
+                    count={leadCount(node.full_name)} overflowCount={99999}
                     style={{ marginLeft: 8 }}
                     title="Assigned Leads"
                   />
@@ -278,14 +286,10 @@ const UsersPage = () => {
     });
   };
 
-  // Get user's assigned leads
-  const getUserLeads = (userName) => {
-    return leads.filter(lead => lead.assigned_to === userName);
-  };
-
   // Show leads modal
   const showUserLeads = (user) => {
     setSelectedUser(user);
+    setLeadsPage(1);
     setLeadsModalVisible(true);
   };
 
@@ -458,20 +462,15 @@ const UsersPage = () => {
       title: 'Assigned Leads',
       key: 'assigned_leads',
       width: 140,
-      sorter: (a, b) => {
-        const aLeads = getUserLeads(a.full_name).length;
-        const bLeads = getUserLeads(b.full_name).length;
-        return aLeads - bLeads;
-      },
+      sorter: (a, b) => leadCount(a.full_name) - leadCount(b.full_name),
       render: (_, record) => {
-        const userLeads = getUserLeads(record.full_name);
         return (
           <div 
             style={{ cursor: 'pointer', textAlign: 'center' }}
             onClick={() => showUserLeads(record)}
           >
             <Badge 
-              count={userLeads.length} 
+              count={leadCount(record.full_name)} overflowCount={99999}
               showZero
               style={{ backgroundColor: '#52c41a' }}
             />
@@ -905,7 +904,8 @@ const UsersPage = () => {
       >
         {selectedUser && (
           <Table
-            dataSource={getUserLeads(selectedUser.full_name)}
+            dataSource={ownerLeads?.leads || []}
+            loading={ownerLeadsLoading}
             rowKey="lead_id"
             columns={[
               {
@@ -949,7 +949,7 @@ const UsersPage = () => {
                 ),
               },
             ]}
-            pagination={{ pageSize: 10 }}
+            pagination={{ current: leadsPage, pageSize: 10, total: ownerLeads?.total || 0, showSizeChanger: false, onChange: setLeadsPage }}
           />
         )}
       </Modal>

@@ -7,28 +7,45 @@ authenticated-user dependency only (no request/response model).
 
 from datetime import datetime, timedelta, timezone
 
+from cachetools import TTLCache
 from fastapi import APIRouter, Depends
 
 from auth import get_current_user
 from supabase_data_layer import supabase_data
 from logger_config import logger
+from page_access import user_departments
 
 router = APIRouter(prefix="/api/departments", tags=["departments"])
 
+_CACHE = TTLCache(maxsize=1, ttl=60)
 _IST = timezone(timedelta(hours=5, minutes=30))
 
 
 @router.get("/kpis")
-async def get_department_kpis(current_user: dict = Depends(get_current_user)):
-    """Real-time KPI scoreboard for each department card on the hub page."""
+def get_department_kpis(current_user: dict = Depends(get_current_user)):
+    """KPI scoreboard for the department cards on the hub page: only the caller's own departments."""
+    mine = user_departments(current_user)
+    if not mine:
+        return {}
+    kpis = _CACHE.get("kpis")
+    if kpis is None:
+        kpis = _all_kpis()
+        if kpis:
+            _CACHE["kpis"] = kpis
+    return {k: v for k, v in kpis.items() if k in mine}
+
+
+def _all_kpis() -> dict:
     now = datetime.now(_IST)
     today_str = now.date().isoformat()
-    week_start = (now - timedelta(days=now.weekday())).date().isoformat()
-    month_start = now.date().replace(day=1).isoformat()
+    # created_at is stored in UTC, so the IST day starts 5.5 hours earlier there
+    day_utc = datetime.combine(now.date(), datetime.min.time(), tzinfo=_IST).astimezone(timezone.utc)
+    today_from = day_utc.strftime("%Y-%m-%dT%H:%M:%S")
+    week_start = (day_utc - timedelta(days=now.weekday())).strftime("%Y-%m-%dT%H:%M:%S")
 
     try:
         # ── Sales ───────────────────────────────────────────────────────────────
-        today_q   = supabase_data.client.table('leads').select('id', count='exact').gte('created_at', today_str).execute()
+        today_q   = supabase_data.client.table('leads').select('id', count='exact').gte('created_at', today_from).execute()
         week_q    = supabase_data.client.table('leads').select('id', count='exact').gte('created_at', week_start).execute()
         total_q   = supabase_data.client.table('leads').select('id', count='exact').execute()
         enrolled_q= supabase_data.client.table('leads').select('id', count='exact').eq('status', 'Enrolled').execute()
@@ -38,7 +55,7 @@ async def get_department_kpis(current_user: dict = Depends(get_current_user)):
         conv_rate      = round(enrolled_count / max(total_leads, 1) * 100, 1)
 
         # ── Marketing ───────────────────────────────────────────────────────────
-        meta_q    = supabase_data.client.table('leads').select('id', count='exact').ilike('source', '%meta%').gte('created_at', week_start).execute()
+        meta_q    = supabase_data.client.table('leads').select('id', count='exact').in_('source', ['Facebook', 'Instagram']).gte('created_at', week_start).execute()
         website_q = supabase_data.client.table('leads').select('id', count='exact').ilike('source', '%website%').gte('created_at', week_start).execute()
 
         # ── Finance ─────────────────────────────────────────────────────────────

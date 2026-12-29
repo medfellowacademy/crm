@@ -10,6 +10,8 @@ import { ReloadOutlined, SearchOutlined, WarningOutlined } from '@ant-design/ico
 import { leadsAPI, pipelineAPI } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 import { isFeatureEnabled } from '../../config/featureFlags';
+import NextFollowUpModal from '../../components/leads/NextFollowUpModal';
+import { missingFollowUp } from '../../config/leadEnums';
 import EnrollmentModal from '../../components/leads/EnrollmentModal';
 import PipelineCard, { CardBody } from './PipelineCard';
 import { applyMove, inrShort } from './pipelineUtils';
@@ -204,12 +206,12 @@ const DragDropPipeline = () => {
 
   // toStage = the column it lands in; status = what is saved (the same, unless undoing a move out of
   // "Lost", where the lead goes back to its exact old status such as "Junk").
-  const plainMove = async (card, toStage, { undo = true, status = toStage } = {}) => {
+  const plainMove = async (card, toStage, { undo = true, status = toStage, followUp } = {}) => {
     const snapshot = queryClient.getQueryData(boardKey);
     queryClient.setQueryData(boardKey, (b) => applyMove(b, card, toStage));
     setMore((m) => ({ ...m, [card.stage]: (m[card.stage] || []).filter((c) => c.lead_id !== card.lead_id) }));
     try {
-      await leadsAPI.update(card.lead_id, { status });
+      await leadsAPI.update(card.lead_id, followUp ? { status, follow_up_date: followUp } : { status });
       const back = () => plainMove({ ...card, stage: toStage, status }, card.stage, { undo: false, status: card.status || card.stage });
       showSaved(card, toStage, undo ? back : null);
       refreshBoards();
@@ -220,6 +222,7 @@ const DragDropPipeline = () => {
   };
 
   const [enroll, setEnroll] = useState({ open: false, lead: null, card: null, saving: false });
+  const [needDate, setNeedDate] = useState(null);   // { card, toStage }: waiting for a next follow-up date
   const [loss, setLoss] = useState({ open: false, card: null, saving: false });
 
   const openEnrollment = async (card) => {
@@ -275,6 +278,7 @@ const DragDropPipeline = () => {
       });
       return;
     }
+    if (missingFollowUp(toStage, card.follow_up)) { setNeedDate({ card, toStage }); return; }
     plainMove(card, toStage);
   };
 
@@ -376,6 +380,13 @@ const DragDropPipeline = () => {
         open={enroll.open} lead={enroll.lead} loading={enroll.saving}
         onCancel={() => setEnroll({ open: false, lead: null, card: null, saving: false })} onSave={saveEnrollment}
       />
+
+      {needDate && (
+        <NextFollowUpModal
+          name={needDate.card.name} status={needDate.toStage} onCancel={() => setNeedDate(null)}
+          onSave={(followUp) => { plainMove(needDate.card, needDate.toStage, { followUp }); setNeedDate(null); }}
+        />
+      )}
 
       <LossModal
         open={loss.open} card={loss.card} saving={loss.saving}

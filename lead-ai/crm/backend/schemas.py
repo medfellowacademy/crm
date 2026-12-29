@@ -433,7 +433,8 @@ VALID_DEPARTMENTS = {"sales", "marketing", "finance", "operations", "administrat
 # All page routes that can be individually granted to a user.
 VALID_PAGE_KEYS = {
     '/leads', '/pipeline', '/followups', '/lead-analysis', '/team-performance',
-    '/employee-performance',
+    '/employee-performance', '/funnel', '/people', '/activity', '/lead-recovery',
+    '/clinical-training', '/calls',
     '/conversion-time', '/cohort-analysis',
     '/meta-leads', '/website-leads', '/analytics',
     '/payments',

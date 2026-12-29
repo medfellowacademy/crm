@@ -163,45 +163,4 @@ export const hasAnyPermission = (userRole, permissionList) => {
 export const hasAllPermissions = (userRole, permissionList) => {
   return permissionList.every((permission) => hasPermission(userRole, permission));
 };
-
-// Every guarded route -> the permission(s) that unlock it (any-of).
-export const ROUTE_PERMISSIONS = {
-  '/dashboard': [PERMISSIONS.VIEW_OWN_LEADS, PERMISSIONS.VIEW_ALL_LEADS],
-  '/leads': [PERMISSIONS.VIEW_OWN_LEADS, PERMISSIONS.VIEW_ALL_LEADS],
-  '/lead-analysis': [PERMISSIONS.VIEW_OWN_LEADS, PERMISSIONS.VIEW_ALL_LEADS],
-  '/pipeline': [PERMISSIONS.VIEW_OWN_LEADS, PERMISSIONS.VIEW_ALL_LEADS],
-  '/followups': [PERMISSIONS.VIEW_OWN_LEADS, PERMISSIONS.VIEW_ALL_LEADS],
-  '/meta-leads': [PERMISSIONS.VIEW_ALL_LEADS],
-  '/website-leads': [PERMISSIONS.VIEW_ALL_LEADS],
-  '/users': [PERMISSIONS.VIEW_USERS],
-  '/analytics': [PERMISSIONS.VIEW_ANALYTICS, PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/team-performance': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/conversion-time': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/cohort-analysis': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/source-analytics': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/sla': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/score-decay': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/user-activity': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/lead-update-activity': [PERMISSIONS.VIEW_AUDIT_LOGS, PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/payments': [PERMISSIONS.MANAGE_PAYMENTS, PERMISSIONS.VIEW_ALL_REVENUE],
-  '/clinical-training': [PERMISSIONS.VIEW_TEAM_ANALYTICS],
-  '/audit-logs': [PERMISSIONS.VIEW_AUDIT_LOGS],
-  '/settings': [PERMISSIONS.MANAGE_SETTINGS],
-};
-
-// Routes that any authenticated user may open (app shell, profile, reference
-// data). Anything not listed here AND not in ROUTE_PERMISSIONS is denied.
-const PUBLIC_ROUTES = new Set([
-  '/', '/login', '/logout', '/profile', '/unauthorized', '/dashboard',
-  '/hospitals', '/courses', '/attendance', '/calls', '/whatsapp',
-]);
-
-export const canAccessRoute = (userRole, route) => {
-  if (!_serverPermissions && !userRole) return false; // fail closed
-  const required = ROUTE_PERMISSIONS[route];
-  if (required) return hasAnyPermission(userRole, required);
-  if (PUBLIC_ROUTES.has(route)) return true;
-  // Unknown route: allow only if the user has ANY lead-view permission
-  // (i.e. is a real CRM user), never a blanket true.
-  return hasAnyPermission(userRole, [PERMISSIONS.VIEW_OWN_LEADS, PERMISSIONS.VIEW_ALL_LEADS]);
-};
+// Which pages a user may open is decided in config/departments.js (canOpenPath).

@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { leadsAPI, counselorsAPI } from '../api/api';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { parseUTC } from '../utils/time';
 dayjs.extend(relativeTime);
 
 const { Title, Text } = Typography;
@@ -44,14 +45,14 @@ const WebsiteLeadsPage = () => {
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['website-leads', dateRange[0]?.toISOString(), dateRange[1]?.toISOString()],
     queryFn: () =>
-      leadsAPI.getAll({
-        source: 'Website', limit: 2000,
+      leadsAPI.getEvery({
+        source: 'Website',
         ...(dateRange[0] && dateRange[1] ? {
           created_from: dateRange[0].startOf('day').toISOString(),
           created_to: dateRange[1].endOf('day').toISOString(),
         } : {}),
       // Exclude application form leads (company='MED') — keep enquiry leads only
-      }).then(r => (r.data?.leads || []).filter(l => l.company !== 'MED')),
+      }).then(all => all.filter(l => l.company !== 'MED')),
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
   });
@@ -121,7 +122,7 @@ const WebsiteLeadsPage = () => {
       defaultSortOrder: 'descend',
       render: v => v ? (
         <Tooltip title={dayjs(v).format('DD/MM/YYYY HH:mm')}>
-          <Text type="secondary">{dayjs(v).fromNow()}</Text>
+          <Text type="secondary">{parseUTC(v).fromNow()}</Text>
         </Tooltip>
       ) : '—' },
     {

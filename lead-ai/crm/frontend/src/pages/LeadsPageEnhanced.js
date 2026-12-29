@@ -19,6 +19,8 @@ import {
   WarningOutlined, FunnelPlotOutlined, MessageOutlined, SettingOutlined,
 } from '@ant-design/icons';
 import ChatDrawer from '../components/ChatDrawer';
+import NextFollowUpModal from '../components/leads/NextFollowUpModal';
+import { whatsappUrl } from '../utils/whatsapp';
 import DuplicateDetectionModal from '../components/leads/DuplicateDetectionModal';
 import FieldMappingModal from '../components/leads/FieldMappingModal';
 import WhatsAppTemplateDrawer from '../components/whatsapp/WhatsAppTemplateDrawer';
@@ -27,7 +29,9 @@ import SubmissionTimeline from '../components/leads/SubmissionTimeline';
 import {
   STATUS_OPTIONS, SOURCE_OPTIONS, STATUS_COLOR_MAP,
   isTerminalStatus, normalizeSource,
+  missingFollowUp,
 } from '../config/leadEnums';
+import { isFeatureEnabled } from '../config/featureFlags';
 import EmailComposeModal from '../components/email/EmailComposeModal';
 import { leadsAPI, coursesAPI, counselorsAPI, usersAPI, duplicatesAPI, decayAPI, exportAPI, preferencesAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
@@ -265,6 +269,7 @@ const LeadsPageEnhanced = () => {
   const isCounselor = authUser?.role === 'Counselor';
 
   const [chatLead, setChatLead] = useState(null);
+  const [needDate, setNeedDate] = useState(null);   // { lead, status }: status picked, next follow-up date still missing
   const [repeatDrawerVisible, setRepeatDrawerVisible] = useState(false);
   const [repeatRefreshing, setRepeatRefreshing] = useState(false);
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -551,7 +556,7 @@ const LeadsPageEnhanced = () => {
     queryFn: async () => { try { return (await usersAPI.getAll()).data; } catch (err) { console.error('Users fetch error:', err); return { users: [] }; } },
     staleTime: 5 * 60 * 1000, // 5 minutes - users don't change often
     gcTime: 15 * 60 * 1000,
-    enabled: canDeferLoad || drawerVisible || !!editingCell?.field,
+    enabled: !isCounselor && (canDeferLoad || drawerVisible || !!editingCell?.field),
   });
 
   const users = Array.isArray(usersData) ? usersData : (usersData?.users || []);
@@ -584,7 +589,7 @@ const LeadsPageEnhanced = () => {
     queryKey: ['decay-config'],
     queryFn: async () => { try { return (await decayAPI.getConfig()).data; } catch { return null; } },
     staleTime: 10 * 60 * 1000,
-    enabled: canDeferLoad,
+    enabled: canDeferLoad && !isCounselor,
   });
 
   // Distinct filter-dropdown values computed server-side from the FULL leads
@@ -1471,6 +1476,8 @@ const LeadsPageEnhanced = () => {
           onChange={v => {
             if (v === 'Enrolled') {
               setEnrollmentLead(r); // open enrollment modal
+            } else if (missingFollowUp(v, r.follow_up_date)) {
+              setNeedDate({ lead: r, status: v });
             } else {
               inlineUpdate(r.lead_id, 'status', v);
             }
@@ -1654,7 +1661,11 @@ const LeadsPageEnhanced = () => {
               icon={<MessageOutlined />}
               aria-label={`WhatsApp chat with ${r.full_name || 'lead'}`}
               style={{ background: '#25d366', borderColor: '#25d366', color: '#fff' }}
-              onClick={() => setChatLead(r)}
+              onClick={() => {
+                if (isFeatureEnabled('WHATSAPP_CHAT')) { setChatLead(r); return; }
+                const url = whatsappUrl(r);
+                if (url) window.open(url, '_blank', 'noopener'); else message.warning('This lead has no usable phone number');
+              }}
             />
           </Tooltip>
           <Dropdown menu={getActionMenu(r)} trigger={['click']}>
@@ -2737,6 +2748,17 @@ const LeadsPageEnhanced = () => {
       />
 
       {/* WhatsApp Chat Drawer */}
+      {needDate && (
+        <NextFollowUpModal
+          name={needDate.lead.full_name} status={needDate.status} saving={updateMutation.isPending}
+          onCancel={() => setNeedDate(null)}
+          onSave={(date) => updateMutation.mutate(
+            { leadId: needDate.lead.lead_id, data: { status: needDate.status, follow_up_date: date } },
+            { onSuccess: () => setNeedDate(null) },
+          )}
+        />
+      )}
+
       <ChatDrawer lead={chatLead} onClose={() => setChatLead(null)} />
 
       {/* WhatsApp Template Drawer (from table row action) */}

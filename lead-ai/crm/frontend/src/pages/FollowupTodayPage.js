@@ -13,6 +13,9 @@ import dayjs from 'dayjs';
 import { followupsAPI, leadsAPI } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import ChatDrawer from '../components/ChatDrawer';
+import TeamBehindCard from '../components/leads/TeamBehindCard';
+import { isFeatureEnabled } from '../config/featureFlags';
+import { whatsappUrl } from '../utils/whatsapp';
 import { parseUtc } from '../features/pipeline/pipelineUtils';
 
 const { Text, Title } = Typography;
@@ -270,7 +273,7 @@ export default function FollowupTodayPage() {
 
   const [tab, setTab] = useState('overdue');
   const [tabChosen, setTabChosen] = useState(false);
-  const [assignedTo, setAssignedTo] = useState(undefined);
+  const [assignedTo, setAssignedTo] = useState(() => new URLSearchParams(window.location.search).get('person') || undefined);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('priority');
@@ -322,6 +325,12 @@ export default function FollowupTodayPage() {
     enabled: isAdmin,
   });
 
+  const openChat = (lead) => {
+    if (isFeatureEnabled('WHATSAPP_CHAT')) { setChatLead(lead); return; }
+    const url = whatsappUrl(lead);
+    if (url) window.open(url, '_blank', 'noopener'); else message.warning('This lead has no usable phone number');
+  };
+
   const pickTab = (k) => { setTab(k); setTabChosen(true); setBucket(null); };
 
   // Take a lead off the visible list at once; the refetch afterwards brings the exact numbers.
@@ -339,6 +348,8 @@ export default function FollowupTodayPage() {
       };
     });
     queryClient.invalidateQueries({ queryKey: ['followups'] });
+    queryClient.invalidateQueries({ queryKey: ['followups-team'] });
+    queryClient.invalidateQueries({ queryKey: ['dash-followups'] });
     queryClient.invalidateQueries({ queryKey: ['leads'] });
   };
 
@@ -385,6 +396,8 @@ export default function FollowupTodayPage() {
           action={<Button size="small" onClick={() => refetch()}>Retry</Button>} />
       )}
 
+      {isAdmin && <TeamBehindCard selected={assignedTo} onSelect={setAssignedTo} />}
+
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         <Col xs={12} md={6}><Tile label="Overdue" value={counts?.overdue} color="#f5222d" icon={<WarningOutlined />} active={tab === 'overdue'} onClick={() => pickTab('overdue')} hint="date already passed" /></Col>
         <Col xs={12} md={6}><Tile label="Due today" value={counts?.today} color="#1890ff" icon={<CalendarOutlined />} active={tab === 'today'} onClick={() => pickTab('today')} /></Col>
@@ -425,7 +438,7 @@ export default function FollowupTodayPage() {
           <div style={{ opacity: isFetching && !isFetchingNextPage ? 0.8 : 1 }}>
             {items.map((l, i) => (
               <LeadRow key={l.id} lead={l} tab={tab} rank={sort === 'priority' && (tab === 'overdue' || tab === 'today') ? i : null}
-                onLog={setLogLead} onChat={setChatLead} onSnooze={snooze} />
+                onLog={setLogLead} onChat={openChat} onSnooze={snooze} />
             ))}
             <div style={{ textAlign: 'center', marginTop: 12, color: '#8c8c8c', fontSize: 12 }}>
               Showing {items.length.toLocaleString('en-IN')} of {total.toLocaleString('en-IN')}

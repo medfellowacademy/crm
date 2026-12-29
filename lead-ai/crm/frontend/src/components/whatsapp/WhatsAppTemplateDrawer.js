@@ -28,6 +28,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { waTemplatesAPI } from '../../api/api';
 import dayjs from 'dayjs';
+import { parseUTC } from '../../utils/time';
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -80,7 +81,7 @@ const leadDefaults = (lead) => {
     country:         lead.country || '',
     expected_fee:    lead.expected_revenue ? String(Math.round(lead.expected_revenue)) : '',
     fee_amount:      lead.expected_revenue ? String(Math.round(lead.expected_revenue)) : '',
-    follow_up_date:  lead.follow_up_date ? dayjs(lead.follow_up_date).format('DD/MM/YYYY') : '',
+    follow_up_date:  lead.follow_up_date ? parseUTC(lead.follow_up_date).format('DD/MM/YYYY') : '',
     enrollment_date: dayjs().format('DD/MM/YYYY'),
   };
 };

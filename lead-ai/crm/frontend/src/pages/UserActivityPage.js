@@ -19,18 +19,12 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
   Legend, ResponsiveContainer,
 } from 'recharts';
+import { parseUTC } from '../utils/time';
 
 dayjs.extend(utc);
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
-
-// Parse a timestamp that may lack a 'Z' suffix correctly as UTC
-const parseUTC = (ts) => {
-  if (!ts) return null;
-  const safe = ts.endsWith('Z') || ts.includes('+') ? ts : ts + 'Z';
-  return dayjs(safe);
-};
 
 const PRESETS = [
   { label: 'Today',      value: [dayjs(), dayjs()] },
@@ -52,7 +46,7 @@ export default function UserActivityPage() {
   const rangeTo   = dateRange?.[1]?.endOf('day').toISOString();
   const { data: leadsResp, isLoading: leadsLoading, refetch: refetchLeads } = useQuery({
     queryKey: ['user-activity-leads', rangeFrom, rangeTo],
-    queryFn: () => leadsAPI.getAll({ limit: 5000, updated_from: rangeFrom, updated_to: rangeTo }).then(r => r.data),
+    queryFn: () => leadsAPI.getEvery({ updated_from: rangeFrom, updated_to: rangeTo }).then(leads => ({ leads })),
     enabled: !!(rangeFrom && rangeTo),
     staleTime: 60_000,
     placeholderData: (prev) => prev,
@@ -62,6 +56,13 @@ export default function UserActivityPage() {
     queryKey: ['users'],
     queryFn: () => usersAPI.getAll().then(r => r.data),
     staleTime: 120_000,
+  });
+
+  // How many leads each person holds in total (the list above only has leads updated in the period)
+  const { data: ownedCounts = {} } = useQuery({
+    queryKey: ['lead-counts-by-owner'],
+    queryFn: () => leadsAPI.getSummary({}).then(r => r.data?.facets?.assigned_to || {}),
+    staleTime: 60_000,
   });
 
   // /api/leads  → { leads: [...], total: N }
@@ -82,7 +83,7 @@ export default function UserActivityPage() {
 
   // ── Metrics calculator ─────────────────────────────────────────────────────
   const calcMetrics = useCallback((nameOrAll) => {
-    // "Total leads assigned to user" — from ALL leads (not date-filtered)
+    // This person's leads that were updated in the period; every figure below except `owned` is about these
     const assigned = nameOrAll === 'all'
       ? allLeads
       : allLeads.filter(l => l.assigned_to === nameOrAll);
@@ -110,14 +111,18 @@ export default function UserActivityPage() {
       ? (assigned.reduce((s, l) => s + (l.ai_score || 0), 0) / assigned.length).toFixed(1)
       : '0.0';
 
+    const owned = nameOrAll === 'all'
+      ? Object.values(ownedCounts).reduce((s, n) => s + n, 0)
+      : (ownedCounts[nameOrAll] || 0);
+
     return {
-      total, enrolled, hot, warm, followUp, lost, potential,
+      owned, total, enrolled, hot, warm, followUp, lost, potential,
       updatedInPeriod: updatedInPeriod.length,
       totalRevenue, expectedRevenue,
       conversionRate, avgScore,
       leads: assigned,
     };
-  }, [allLeads, filteredLeads]);
+  }, [allLeads, filteredLeads, ownedCounts]);
 
   const metrics = useMemo(() => calcMetrics(selectedUser), [calcMetrics, selectedUser]);
 
@@ -197,10 +202,10 @@ export default function UserActivityPage() {
     },
     {
       title: 'Total Leads',
-      dataIndex: 'total',
-      key: 'total',
-      sorter: (a, b) => a.total - b.total,
-      render: v => <Badge count={v} showZero style={{ background: '#1890ff' }} overflowCount={9999} />,
+      dataIndex: 'owned',
+      key: 'owned',
+      sorter: (a, b) => a.owned - b.owned,
+      render: v => <Badge count={v} showZero style={{ background: '#1890ff' }} overflowCount={99999} />,
     },
     {
       title: 'Updated (period)',
@@ -327,10 +332,10 @@ export default function UserActivityPage() {
           {/* ── Summary stats ── */}
           <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
             {[
-              { title: 'Total Leads Assigned',  value: metrics.total,            prefix: <UserOutlined />,         color: '#1890ff' },
+              { title: 'Total Leads Assigned',  value: metrics.owned,            prefix: <UserOutlined />,         color: '#1890ff' },
               { title: `Updated in Period`,      value: metrics.updatedInPeriod,  prefix: <ClockCircleOutlined />,  color: '#faad14' },
-              { title: 'Hot + Warm Leads',       value: metrics.potential,        prefix: <FireOutlined />,         color: '#ff4d4f' },
-              { title: 'Enrolled',               value: metrics.enrolled,         prefix: <CheckCircleOutlined />,  color: '#52c41a',
+              { title: 'Hot + Warm (updated in period)',     value: metrics.potential,        prefix: <FireOutlined />,         color: '#ff4d4f' },
+              { title: 'Enrolled (updated in period)', value: metrics.enrolled,         prefix: <CheckCircleOutlined />,  color: '#52c41a',
                 suffix: <Text type="secondary" style={{ fontSize: 14 }}>({metrics.conversionRate}%)</Text> },
             ].map(s => (
               <Col xs={24} sm={12} lg={6} key={s.title}>
@@ -352,7 +357,7 @@ export default function UserActivityPage() {
             <Col xs={24} sm={12}>
               <Card>
                 <Statistic
-                  title="Total Revenue (Enrolled)"
+                  title="Fees of enrolled leads updated in period"
                   value={metrics.totalRevenue}
                   prefix="₹"
                   precision={0}
@@ -363,7 +368,7 @@ export default function UserActivityPage() {
             <Col xs={24} sm={12}>
               <Card>
                 <Statistic
-                  title="Expected Revenue (Hot + Warm)"
+                  title="Expected fees (Hot + Warm, updated in period)"
                   value={metrics.expectedRevenue}
                   prefix="₹"
                   precision={0}

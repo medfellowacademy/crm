@@ -4,6 +4,7 @@ import { Form, Input, DatePicker, Button, Typography, Spin, Modal, Tag, message 
 import dayjs from 'dayjs';
 import { paymentsAPI } from '../../api/api';
 import { fmtBoth as fmt } from '../../utils/finance';
+import { parseUTC } from '../../utils/time';
 
 const { Text } = Typography;
 
@@ -55,7 +56,7 @@ export function PaymentActivity({ leadId, compact = false }) {
             <div key={`c${c.id}`} style={{ padding: '6px 0', borderBottom: '1px solid #e5e7eb' }}>
               <div style={{ whiteSpace: 'pre-wrap' }}>{c.note}</div>
               <Text type="secondary">
-                {c.created_by} · {dayjs(c.created_at).format('DD/MM/YYYY, h:mm A')}
+                {c.created_by} · {parseUTC(c.created_at).format('DD/MM/YYYY, h:mm A')}
                 {c.promised_date ? ` · promised ${dayjs(c.promised_date).format('DD/MM')}` : ''}
                 {c.emi_index != null ? ` · EMI ${Number(c.emi_index) + 1}` : ''}
               </Text>
