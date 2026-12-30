@@ -13,13 +13,13 @@ from rbac import current_user
 DEPARTMENT_PAGES = {
     "sales": ["/leads", "/pipeline", "/followups", "/funnel", "/people", "/lead-recovery"],
     "marketing": ["/meta-leads", "/website-leads", "/analytics"],
-    "finance": ["/payments", "/analytics"],
+    "finance": ["/payments", "/payroll", "/analytics"],
     "operations": ["/clinical-training", "/hospitals", "/courses", "/attendance", "/calls", "/activity"],
     "administration": ["/users", "/audit-logs"],
 }
 GENERAL_PAGES = ["/dashboard", "/departments", "/ai-chat", "/reports", "/vacancy", "/targets", "/brochures", "/settings"]
 COUNSELOR_PAGES = ["/attendance", "/calls", "/followups", "/leads", "/pipeline", "/payments", "/lead-update-activity"]
-ADMIN_ONLY_PAGES = ["/users", "/audit-logs"]
+ADMIN_ONLY_PAGES = ["/payroll", "/users", "/audit-logs"]
 # Team-wide pages: their data is for team leaders and above, so a counselor's department never opens them.
 COUNSELOR_HIDDEN_PAGES = ["/funnel", "/people", "/lead-recovery", "/activity", "/clinical-training", "/analytics", "/meta-leads"]
 DEFAULT_ROLE_DEPARTMENTS = {

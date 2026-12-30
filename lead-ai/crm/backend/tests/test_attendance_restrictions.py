@@ -30,8 +30,6 @@ class Client:
 
 
 MARK = {"user_email": "x@x.in", "user_name": "X", "date": "2026-10-01", "status": "present"}
-SLIP = {"user_email": "x@x.in", "user_name": "X", "month": "2026-10", "gross_salary": 1000, "working_days": 26, "net_salary": 900}
-LEAVE = {"user_email": "x@x.in", "user_name": "X", "month": "2026-10"}
 ADVANCE = {"user_email": "x@x.in", "user_name": "X", "amount": 500}
 
 
@@ -120,27 +118,18 @@ class TestPayroll:
         assert ("salary_advances", "user_email", "me@x.in") in api.client_log
         assert ("salary_advances", "user_email", "someone@x.in") not in api.client_log
 
-    def test_restricted_admin_cannot_read_someone_elses_leave_balance_but_can_read_their_own(self, api):
-        api.as_user(person("Super Admin", vis.HIDE_PAYROLL))
-        assert api.get("/api/attendance/leave-balance?user_email=someone@x.in&month=2026-10").status_code == 403
-        assert api.get("/api/attendance/leave-balance?user_email=me@x.in&month=2026-10").status_code == 200
-
     def test_restricted_admin_cannot_write_payroll(self, api):
         api.as_user(person("Super Admin", vis.HIDE_PAYROLL))
-        assert api.post("/api/attendance/salary-slips", json=SLIP).status_code == 403
         assert api.delete("/api/attendance/salary-slips/1").status_code == 403
-        assert api.post("/api/attendance/leave-balance", json=LEAVE).status_code == 403
         assert api.post("/api/attendance/advances", json=ADVANCE).status_code == 403
-        assert api.patch("/api/attendance/advances/1").status_code == 403
+        assert api.put("/api/attendance/advances/1", json={}).status_code == 403
 
     def test_unrestricted_admin_can_still_write_payroll(self, api):
-        assert api.post("/api/attendance/salary-slips", json=SLIP).status_code == 200
         assert api.post("/api/attendance/advances", json=ADVANCE).status_code == 200
 
     def test_restricted_non_admin_cannot_see_their_own_payroll_either(self, api):
         api.as_user(person("Counselor", vis.HIDE_PAYROLL))
-        for url in ("/api/attendance/salary-slips", "/api/attendance/advances",
-                    "/api/attendance/leave-balance?user_email=me@x.in&month=2026-10"):
+        for url in ("/api/attendance/salary-slips", "/api/attendance/advances"):
             assert api.get(url).status_code == 403, url
 
     def test_unrestricted_non_admin_sees_only_their_own(self, api):

@@ -20,7 +20,7 @@ import {
   GitBranch, UserPlus, Activity, Shield, CalendarClock, DollarSign,
   Settings, Timer, Users2, ClipboardList,
   Share2, Globe, Bot, Trophy, MapPin, Phone, Building2, Megaphone, Wallet,
-  Settings2, FileText, MessageCircleHeart, Award, LayoutGrid, Target, GraduationCap,
+  Settings2, FileText, MessageCircleHeart, Award, LayoutGrid, Target, GraduationCap, Banknote,
 } from 'lucide-react';
 
 export const DEPARTMENTS = {
@@ -59,6 +59,7 @@ export const DEPARTMENTS = {
     description: 'Revenue, payments, EMIs and outstanding balances',
     pages: [
       { key: '/payments',  icon: DollarSign, label: 'Payments' },
+      { key: '/payroll',   icon: Banknote,   label: 'Payroll' },
       { key: '/analytics', icon: BarChart3,  label: 'Analytics' },
     ],
   },
@@ -112,7 +113,7 @@ export const GENERAL_PAGES = [
 export const COUNSELOR_PAGES = ['/attendance', '/calls', '/followups', '/leads', '/pipeline', '/payments', '/lead-update-activity'];
 
 // Even inside a granted department, these remain Super Admin-only.
-export const ADMIN_ONLY_PAGES = ['/users', '/audit-logs'];
+export const ADMIN_ONLY_PAGES = ['/payroll', '/users', '/audit-logs'];
 
 // When a user has NO explicit department grants, fall back to what their
 // role could already see before department-based access existed.

@@ -134,6 +134,7 @@ from communication_service_v2 import whatsapp_service, email_service, comm_servi
 from ai_chat import router as ai_chat_router
 from attendance import router as attendance_router
 from payroll_router import router as payroll_router
+from payroll_run_router import router as payroll_run_router
 from calls_router import router as calls_router
 from enrollments_router import router as enrollments_router
 from invoices_router import router as invoices_router
@@ -800,6 +801,7 @@ app.add_middleware(
 app.include_router(ai_chat_router)
 app.include_router(attendance_router)
 app.include_router(payroll_router)
+app.include_router(payroll_run_router)
 app.include_router(calls_router)
 app.include_router(enrollments_router)
 app.include_router(invoices_router)
