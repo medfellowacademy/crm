@@ -87,6 +87,16 @@ def _targets_for(month: str) -> list:
         return []
 
 
+def _contest() -> dict:
+    """The contest options live with the TV settings; everyone on the Sales Targets page sees the same race."""
+    try:
+        row = _active_screen()
+    except Exception as e:
+        logger.warning(f"office_screens unavailable: {e}")
+        row = None
+    return tv.clean_settings((row or {}).get("settings"))["contest"]
+
+
 def _build_progress(month: str) -> dict:
     enrolled = payments_router._fetch_enrolled()
     users = supabase_data.get_all_users() or []
@@ -113,6 +123,7 @@ def get_progress(month: Optional[str] = Query(None), current_user: dict = Depend
     m = _month(month)
     data = _build_progress(m)
     data["can_manage"] = _can_manage(current_user)
+    data["contest"] = _contest() if m == _this_month() else None
     data["me"] = rbac.user_identity(current_user)
     data["me_id"] = current_user.get("id")
     data["recent"] = st.recent_sales(payments_router._fetch_enrolled(), 10, _people_meta())
@@ -263,6 +274,7 @@ class ScreenSettings(BaseModel):
     seconds: int = Field(tv.DEFAULT_SECONDS, ge=1, le=3600)
     ticker: bool = True
     quiet: Optional[dict] = None
+    contest: Optional[dict] = None
 
 
 def _screen_payload(row: dict) -> dict:
@@ -319,11 +331,13 @@ def save_screen_settings(body: ScreenSettings, current_user: dict = Depends(get_
         raise HTTPException(status_code=422, detail=f"Unknown slide: {unknown[0]}")
     if not body.slides:
         raise HTTPException(status_code=422, detail="Keep at least one slide on")
-    settings = tv.clean_settings({"slides": body.slides, "seconds": body.seconds, "ticker": body.ticker, "quiet": body.quiet})
     try:
         row = _active_screen()
         if not row:
             raise HTTPException(status_code=409, detail="Create the TV link first")
+        contest = body.contest if body.contest is not None else (row.get("settings") or {}).get("contest")
+        settings = tv.clean_settings({"slides": body.slides, "seconds": body.seconds, "ticker": body.ticker,
+                                      "quiet": body.quiet, "contest": contest})
         supabase_data.client.table("office_screens").update({"settings": settings}).eq("token", row["token"]).execute()
     except HTTPException:
         raise

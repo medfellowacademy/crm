@@ -33,9 +33,23 @@ MIN_SECONDS, MAX_SECONDS = 8, 120
 DEFAULT_QUIET = {"on": False, "start": 20, "end": 8}      # screen goes calm 8pm-8am when switched on
 
 
+# The monthly revenue race: how often the TV announces the top three, and what they are racing for.
+DEFAULT_CONTEST = {"on": True, "prize": "Brand new phone", "every": 15, "voice": True}
+
+
+def clean_contest(raw) -> dict:
+    raw = raw if isinstance(raw, dict) else {}
+    try:
+        every = max(5, min(120, int(raw.get("every", DEFAULT_CONTEST["every"]))))
+    except (TypeError, ValueError):
+        every = DEFAULT_CONTEST["every"]
+    prize = " ".join(str(raw.get("prize") or "").split())[:40] or DEFAULT_CONTEST["prize"]
+    return {"on": raw.get("on") is not False, "prize": prize, "every": every, "voice": raw.get("voice") is not False}
+
+
 def default_settings() -> dict:
     return {"slides": [k for k, (_, on) in SLIDES.items() if on], "seconds": DEFAULT_SECONDS,
-            "ticker": True, "quiet": dict(DEFAULT_QUIET)}
+            "ticker": True, "quiet": dict(DEFAULT_QUIET), "contest": dict(DEFAULT_CONTEST)}
 
 
 def _hour(v, fallback: int) -> int:
@@ -62,7 +76,7 @@ def clean_settings(raw) -> dict:
     q = raw.get("quiet") if isinstance(raw.get("quiet"), dict) else {}
     quiet = {"on": q.get("on") is True, "start": _hour(q.get("start"), DEFAULT_QUIET["start"]), "end": _hour(q.get("end"), DEFAULT_QUIET["end"])}
     return {"slides": slides or default_settings()["slides"], "seconds": seconds,
-            "ticker": raw.get("ticker") is not False, "quiet": quiet}
+            "ticker": raw.get("ticker") is not False, "quiet": quiet, "contest": clean_contest(raw.get("contest"))}
 
 
 def _ist(ts) -> Optional[datetime]:

@@ -10,6 +10,7 @@ import { targetsAPI } from '../api/api';
 import { fmt } from '../utils/finance';
 import { fileToAvatarDataUrl } from '../utils/imageResize';
 import { AuthAvatar } from '../components/targets/SalesAvatar';
+import SalesContest from '../components/targets/contest/SalesContest';
 import {
   LEMON, CHARCOAL, LAVENDER, INK, DISPLAY_FONT, barColor, loadBrandFonts,
 } from '../components/targets/salesTheme';
@@ -267,15 +268,21 @@ function ScreenLink() {
   const [seconds, setSeconds] = useState(15);
   const [ticker, setTicker] = useState(true);
   const [quiet, setQuiet] = useState({ on: false, start: 20, end: 8 });
+  const [contest, setContest] = useState(null);
   useEffect(() => {
     if (data?.settings) {
       setSlides(data.settings.slides); setSeconds(data.settings.seconds);
       setTicker(data.settings.ticker !== false); setQuiet(data.settings.quiet || { on: false, start: 20, end: 8 });
+      setContest(data.settings.contest);
     }
   }, [data]);
   const saveSettings = useMutation({
-    mutationFn: () => targetsAPI.saveScreenSettings({ slides, seconds: Number(seconds) || 15, ticker, quiet }),
-    onSuccess: () => { message.success('TV slides saved — the screen picks them up within a few seconds'); refresh(); },
+    mutationFn: () => targetsAPI.saveScreenSettings({ slides, seconds: Number(seconds) || 15, ticker, quiet, contest }),
+    onSuccess: () => {
+      message.success('TV slides saved — the screen picks them up within a few seconds');
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ['targets-progress'] });
+    },
     onError: (e) => message.error(errText(e, 'Could not save the slide settings')),
   });
   const url = data?.token ? `${window.location.origin}/display/${data.token}` : '';
@@ -285,7 +292,8 @@ function ScreenLink() {
   const available = data?.available_slides || [];
   const saved = data?.settings;
   const dirty = saved && (JSON.stringify(slides) !== JSON.stringify(saved.slides) || Number(seconds) !== saved.seconds
-    || ticker !== (saved.ticker !== false) || JSON.stringify(quiet) !== JSON.stringify(saved.quiet || { on: false, start: 20, end: 8 }));
+    || ticker !== (saved.ticker !== false) || JSON.stringify(quiet) !== JSON.stringify(saved.quiet || { on: false, start: 20, end: 8 })
+    || JSON.stringify(contest) !== JSON.stringify(saved.contest));
 
   return (
     <div style={{ marginTop: 16, borderRadius: 22, background: CHARCOAL, color: '#fff', padding: '20px 24px' }}>
@@ -338,6 +346,18 @@ function ScreenLink() {
                   </Space>
                 </Space>
               </div>
+              {contest && (
+                <div style={{ marginTop: 12 }}>
+                  <Space wrap size={[16, 8]}>
+                    <Checkbox checked={contest.on} onChange={(e) => setContest({ ...contest, on: e.target.checked })}><span style={{ color: '#fff' }}>Sales contest announcement</span></Checkbox>
+                    <span style={{ color: '#bdbdbd' }}>every</span>
+                    <InputNumber min={5} max={120} value={contest.every} disabled={!contest.on} onChange={(v) => setContest({ ...contest, every: v ?? 15 })} />
+                    <span style={{ color: '#bdbdbd' }}>minutes · prize</span>
+                    <Input maxLength={40} style={{ width: 220 }} value={contest.prize} disabled={!contest.on} onChange={(e) => setContest({ ...contest, prize: e.target.value })} />
+                    <Checkbox checked={contest.voice} disabled={!contest.on} onChange={(e) => setContest({ ...contest, voice: e.target.checked })}><span style={{ color: '#fff' }}>Voice reads the names</span></Checkbox>
+                  </Space>
+                </div>
+              )}
               <div style={{ marginTop: 12 }}>
                 <Space>
                   <span style={{ color: '#bdbdbd' }}>Seconds per slide</span>
@@ -363,6 +383,7 @@ export default function SalesTargetsPage() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['targets-progress', monthStr],
     queryFn: () => targetsAPI.progress(monthStr).then((r) => r.data),
+    refetchInterval: 60000,                 // the contest board is live
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['targets-progress'] });
 
@@ -401,6 +422,8 @@ export default function SalesTargetsPage() {
         <Col xs={24} md={6}><PaceCard company={company} /></Col>
       </Row>
       <div style={{ color: '#8c8c8c', fontSize: 12, margin: '6px 4px 0' }}>Revenue = booked fee of students enrolled this month.</div>
+
+      {data?.contest?.on && <SalesContest people={people} contest={data.contest} me={data.me} />}
 
       {teams.length > 0 && (
         <Card title={<span style={{ fontFamily: DISPLAY_FONT }}>TEAMS</span>} style={{ marginTop: 16, borderRadius: 22 }}>

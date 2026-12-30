@@ -11,12 +11,15 @@ import {
 } from '../components/targets/tv/TvSlides';
 import { playCelebration } from '../components/targets/tv/tvSound';
 import { milestoneFor } from '../components/targets/tv/milestones';
+import ContestAnnouncement from '../components/targets/contest/ContestAnnouncement';
+import { newLeader, podium } from '../components/targets/contest/contest';
 import {
   LEMON, CHARCOAL, LAVENDER, INK, MUTED, DISPLAY_FONT, BODY_FONT, FS, loadBrandFonts,
 } from '../components/targets/salesTheme';
 
 const POLL_MS = 15000;
 const CELEBRATE_MS = 14000;
+const FIRST_CONTEST_MS = 60000;            // the first contest announcement after the TV is opened
 // Drop a file at frontend/public/celebration.mp4 and it plays behind every celebration.
 const CELEBRATION_VIDEO = '/celebration.mp4';
 
@@ -90,6 +93,7 @@ export default function OfficeScreenPage() {
   const [data, setData] = useState(null);
   const [state, setState] = useState('loading');           // loading | ok | offline | invalid
   const [celebration, setCelebration] = useState(null);
+  const [contest, setContest] = useState(null);            // the contest announcement on screen, if any
   const [burst, setBurst] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [videoOk, setVideoOk] = useState(true);
@@ -101,14 +105,24 @@ export default function OfficeScreenPage() {
   const queue = useRef([]);
   const audio = useRef(null);
   const showing = useRef(false);
+  const latest = useRef(null);                              // newest feed, for timers
+  const leaderWas = useRef(null);
+  const turns = useRef(0);
   const timers = useRef([]);
 
   const photo = useCallback((p) => (p && p.user_id && p.avatar_v ? displayAPI.avatarUrl(token, p.user_id, p.avatar_v) : null), [token]);
 
   const next = useCallback(() => {
     const sale = queue.current.shift();
+    setContest(null);
     if (!sale) { showing.current = false; setCelebration(null); return; }
     showing.current = true;
+    if (sale.contest) {                                     // moves on by itself when the voice has finished
+      setCelebration(null);
+      turns.current += 1;
+      setContest({ id: turns.current, turn: turns.current, leader: sale.leader });
+      return;
+    }
     setVideoOk(true);
     setCelebration(sale);
     setBurst((b) => b + 1);
@@ -116,11 +130,20 @@ export default function OfficeScreenPage() {
     timers.current.push(setTimeout(next, CELEBRATE_MS));
   }, []);
 
+  const announce = useCallback((leader = null) => {
+    const s = latest.current?.settings;
+    if (!s?.contest?.on || inQuietHours(s.quiet, dayjs().hour())) return;
+    if (queue.current.some((q) => q.contest)) return;       // one is already waiting
+    queue.current.push({ contest: true, leader });
+    if (!showing.current) next();
+  }, [next]);
+
   const load = useCallback(async () => {
     try {
       const res = await displayAPI.feed(token);
       const d = res.data;
       setData(d);
+      latest.current = d;
       setState('ok');
       const before = lastCompany.current;
       lastCompany.current = d.company;
@@ -137,10 +160,13 @@ export default function OfficeScreenPage() {
           if (!showing.current) next();
         }
       }
+      const leader = newLeader(leaderWas.current, d.people);
+      leaderWas.current = podium(d.people)[0]?.name || null;
+      if (leader) announce(leader);                         // after the sale that caused it
     } catch (e) {
       setState(e?.response?.status === 404 ? 'invalid' : 'offline');   // keep showing the last numbers when offline
     }
-  }, [token, next]);
+  }, [token, next, announce]);
 
   useEffect(() => {
     load();
@@ -158,6 +184,16 @@ export default function OfficeScreenPage() {
     return () => { clearInterval(clock); window.removeEventListener('resize', onResize); pending.forEach(clearTimeout); };
   }, []);
 
+  // The contest: shortly after the TV is opened, then every so many minutes.
+  const contestOn = !!data?.settings?.contest?.on;
+  const contestEvery = data?.settings?.contest?.every || 15;
+  useEffect(() => {
+    if (!contestOn) return undefined;
+    const first = setTimeout(() => announce(), FIRST_CONTEST_MS);
+    const again = setInterval(() => announce(), contestEvery * 60000);
+    return () => { clearTimeout(first); clearInterval(again); };
+  }, [contestOn, contestEvery, announce]);
+
   // Slides to show: the ones switched on in settings whose data arrived without an error.
   const settings = data?.settings || { slides: ['sales'], seconds: 15 };
   const slides = (settings.slides || []).filter((k) => k === 'sales' || k === 'teams' || (data?.slides?.[k] && !data.slides[k].error));
@@ -166,10 +202,10 @@ export default function OfficeScreenPage() {
 
   // Rotate. Paused while a celebration is on screen, and restarted whenever the slide changes.
   useEffect(() => {
-    if (count < 2 || celebration) return undefined;
+    if (count < 2 || celebration || contest) return undefined;
     const t = setTimeout(() => setIdx((i) => (i + 1) % count), (settings.seconds || 15) * 1000);
     return () => clearTimeout(t);
-  }, [idx, count, celebration, settings.seconds]);
+  }, [idx, count, celebration, contest, settings.seconds]);
 
   // Arrow keys step through slides (handy when someone is presenting a number).
   useEffect(() => {
@@ -295,7 +331,7 @@ export default function OfficeScreenPage() {
         {/* time left on this slide, with a dot per slide */}
         <div style={{ visibility: quiet ? 'hidden' : undefined, display: 'flex', alignItems: 'center', gap: 14, marginBottom: '1.2vh', flex: '0 0 auto' }}>
           <div style={{ flex: 1, height: 4, background: '#2a2a2a', borderRadius: 99, overflow: 'hidden' }}>
-            {count > 1 && <div key={`${current}-${idx}`} style={{ height: '100%', background: LAVENDER, animation: `tick ${settings.seconds || 15}s linear both`, animationPlayState: celebration ? 'paused' : 'running' }} />}
+            {count > 1 && <div key={`${current}-${idx}`} style={{ height: '100%', background: LAVENDER, animation: `tick ${settings.seconds || 15}s linear both`, animationPlayState: celebration || contest ? 'paused' : 'running' }} />}
           </div>
           {count > 1 && !quiet && (
             <div style={{ display: 'flex', gap: 6 }} aria-label="slides">
@@ -329,6 +365,14 @@ export default function OfficeScreenPage() {
         </div>
       </div>
       ) : <div style={{ flex: '0 0 3vh' }} />}
+
+      {contest && (
+        <ContestAnnouncement
+          key={`contest-${contest.id}`} people={data.people} prize={settings.contest?.prize || 'Brand new phone'} voice={settings.contest?.voice}
+          ctx={soundOn ? audio.current : null} leader={contest.leader} turn={contest.turn} onDone={next}
+          photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={60} style={{ width: '4.6cqw', height: '4.6cqw', fontSize: '1.7cqw' }} />}
+        />
+      )}
 
       {/* new-enrollment celebration */}
       {celebration && (

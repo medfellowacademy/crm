@@ -20,7 +20,7 @@ class TestSettings:
         assert d["seconds"] == 15 and d["slides"][0] == "sales" and "pipeline" in d["slides"]
 
     def test_clean_drops_unknown_and_duplicate_keeps_order(self):
-        assert tv.clean_settings({"slides": ["analytics", "bogus", "sales", "analytics"], "seconds": 20}) == {"slides": ["analytics", "sales"], "seconds": 20, "ticker": True, "quiet": {"on": False, "start": 20, "end": 8}}
+        assert tv.clean_settings({"slides": ["analytics", "bogus", "sales", "analytics"], "seconds": 20}) == {"slides": ["analytics", "sales"], "seconds": 20, "ticker": True, "quiet": {"on": False, "start": 20, "end": 8}, "contest": tv.DEFAULT_CONTEST}
 
     @pytest.mark.parametrize("raw", [None, "x", {}, {"slides": []}, {"slides": ["nope"]}, {"slides": "sales"}])
     def test_clean_never_returns_an_empty_slide_list(self, raw):

@@ -313,6 +313,7 @@ class TestOfficeScreen:
         assert r.status_code == 200
         body = r.json()
         assert body["company"]["enrolled"] == 2 and body["recent"][0]["id"] == "L2"
+        assert body["settings"].pop("contest")["prize"] == "Brand new phone"      # the prize, not a number
         assert "email" not in str(body) and "phone" not in str(body)
 
     def test_wrong_token_is_404(self, api):
@@ -379,6 +380,20 @@ class TestSlideSettings:
     def test_bad_settings_rejected(self, api, body):
         self._link(api)
         assert api.put("/api/targets/screen/settings", json=body).status_code == 422
+
+    def test_contest_is_on_by_default_and_everyone_sees_it_this_month_only(self, api):
+        api.as_user(ASHA)
+        assert api.get("/api/targets/progress").json()["contest"] == {"on": True, "prize": "Brand new phone", "every": 15, "voice": True}
+        assert api.get("/api/targets/progress?month=2020-01").json()["contest"] is None
+
+    def test_contest_is_saved_cleaned_and_kept_when_other_settings_change(self, api):
+        token = self._link(api)
+        base = {"slides": ["sales"], "seconds": 15}
+        api.put("/api/targets/screen/settings", json={**base, "contest": {"on": False, "prize": "  Gold   watch ", "every": 1, "voice": False}})
+        api.put("/api/targets/screen/settings", json=base)
+        want = {"on": False, "prize": "Gold watch", "every": 5, "voice": False}
+        assert api.get(f"/api/display/{token}").json()["settings"]["contest"] == want
+        assert api.get("/api/targets/progress").json()["contest"] == want
 
     def test_needs_a_link_first(self, api):
         assert api.put("/api/targets/screen/settings", json={"slides": ["sales"], "seconds": 15}).status_code == 409
