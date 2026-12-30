@@ -12,7 +12,7 @@ import {
 import { playCelebration } from '../components/targets/tv/tvSound';
 import { milestoneFor } from '../components/targets/tv/milestones';
 import ContestAnnouncement from '../components/targets/contest/ContestAnnouncement';
-import { newLeader, podium } from '../components/targets/contest/contest';
+import { gains, mergeGains, newLeader, podium, totals } from '../components/targets/contest/contest';
 import {
   LEMON, CHARCOAL, LAVENDER, INK, MUTED, DISPLAY_FONT, BODY_FONT, FS, loadBrandFonts,
 } from '../components/targets/salesTheme';
@@ -107,6 +107,7 @@ export default function OfficeScreenPage() {
   const showing = useRef(false);
   const latest = useRef(null);                              // newest feed, for timers
   const leaderWas = useRef(null);
+  const totalsWas = useRef(null);                           // {month, by}: everyone's revenue at the previous poll
   const turns = useRef(0);
   const timers = useRef([]);
 
@@ -120,7 +121,7 @@ export default function OfficeScreenPage() {
     if (sale.contest) {                                     // moves on by itself when the voice has finished
       setCelebration(null);
       turns.current += 1;
-      setContest({ id: turns.current, turn: turns.current, leader: sale.leader });
+      setContest({ id: turns.current, turn: turns.current, leader: sale.leader, added: sale.added });
       return;
     }
     setVideoOk(true);
@@ -130,11 +131,16 @@ export default function OfficeScreenPage() {
     timers.current.push(setTimeout(next, CELEBRATE_MS));
   }, []);
 
-  const announce = useCallback((leader = null) => {
+  const announce = useCallback((leader = null, added = []) => {
     const s = latest.current?.settings;
     if (!s?.contest?.on || inQuietHours(s.quiet, dayjs().hour())) return;
-    if (queue.current.some((q) => q.contest)) return;       // one is already waiting
-    queue.current.push({ contest: true, leader });
+    const waiting = queue.current.find((q) => q.contest);
+    if (waiting) {                                          // one is already waiting: add this news to it
+      waiting.leader = leader || waiting.leader;
+      waiting.added = mergeGains(waiting.added, added);
+      return;
+    }
+    queue.current.push({ contest: true, leader, added });
     if (!showing.current) next();
   }, [next]);
 
@@ -162,7 +168,9 @@ export default function OfficeScreenPage() {
       }
       const leader = newLeader(leaderWas.current, d.people);
       leaderWas.current = podium(d.people)[0]?.name || null;
-      if (leader) announce(leader);                         // after the sale that caused it
+      const added = gains(totalsWas.current?.month === d.month ? totalsWas.current.by : null, d.people);
+      totalsWas.current = { month: d.month, by: totals(d.people) };
+      if (leader || added.length) announce(leader, added);  // every new number, after the sale that caused it
     } catch (e) {
       setState(e?.response?.status === 404 ? 'invalid' : 'offline');   // keep showing the last numbers when offline
     }
@@ -369,7 +377,7 @@ export default function OfficeScreenPage() {
       {contest && (
         <ContestAnnouncement
           key={`contest-${contest.id}`} people={data.people} prize={settings.contest?.prize || 'Brand new phone'} voice={settings.contest?.voice}
-          ctx={soundOn ? audio.current : null} leader={contest.leader} turn={contest.turn} onDone={next}
+          ctx={soundOn ? audio.current : null} leader={contest.leader} added={contest.added} turn={contest.turn} onDone={next}
           photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={60} style={{ width: '4.6cqw', height: '4.6cqw', fontSize: '1.7cqw' }} />}
         />
       )}

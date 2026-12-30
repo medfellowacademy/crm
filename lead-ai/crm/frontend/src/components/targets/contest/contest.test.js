@@ -1,4 +1,4 @@
-import { podium, newLeader, chaseLines, myLine, script, sayAmount, showLakhs } from './contest';
+import { podium, newLeader, chaseLines, myLine, script, sayAmount, showLakhs, gains, mergeGains, totals } from './contest';
 import { speakLines } from './contestSound';
 
 const P = (name, revenue) => ({ name, revenue });
@@ -37,6 +37,32 @@ test('the voice names the podium in order, then the chasers', () => {
   expect(s.filter((x) => x.spot != null).map((x) => x.spot)).toEqual([0, 1, 2, 1]);
   expect(s[0].text).toMatch('new leader! A');
   expect(s.map((x) => x.text).join(' ')).toMatch(/D, the podium is waiting.*Brand new phone/);
+});
+
+describe('new numbers', () => {
+  const before = { ...totals(race), C: 1000000, D: 900000 };
+  test('everyone whose number went up, never a correction down or the first look', () => {
+    expect(gains(before, race)).toEqual([
+      { name: 'C', added: 325400, total: 1325400, place: 3 }, { name: 'D', added: 33159, total: 933159, place: 4 },
+    ]);
+    expect(gains(null, race)).toEqual([]);
+    expect(gains({ ...totals(race), A: 9999999 }, race)).toEqual([]);
+    expect(gains({}, [P('New', 50000)])[0]).toMatchObject({ name: 'New', added: 50000 });
+  });
+  test('two updates waiting are added together', () => {
+    expect(mergeGains([{ name: 'A', added: 1, total: 5, place: 2 }], [{ name: 'A', added: 3, total: 8, place: 1 }, { name: 'B', added: 9, total: 9, place: 3 }]))
+      .toEqual([{ name: 'B', added: 9, total: 9, place: 3 }, { name: 'A', added: 4, total: 8, place: 1 }]);
+  });
+  test('the voice says who added how much, the new total, the place and who is next', () => {
+    const s = script(race, 'Phone', { added: gains(before, race) });
+    expect(s[1]).toEqual({ spot: 2, text: 'C adds 3.3 lakhs, and is now at 13.3 lakhs, in 3rd place! Well done C!' });
+    expect(s[2].spot).toBeUndefined();
+    expect(s[3]).toEqual({ spot: 1, text: 'Only 4.4 lakhs more to catch B!' });
+  });
+  test('a sale that takes the lead gets both: the new leader and the amount', () => {
+    const t = script(race, 'Phone', { leader: 'A', added: [{ name: 'A', added: 400000, total: 2147000, place: 1 }] }).map((x) => x.text).join(' ');
+    expect(t).toMatch(/new leader! A.*A adds 4 lakhs.*In first place, A/);
+  });
 });
 
 describe('reading the lines out', () => {

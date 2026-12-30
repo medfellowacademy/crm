@@ -1,5 +1,7 @@
 // The monthly revenue race: who is on the podium, and what gets said about it. Pure, so it can be tested.
 
+import { ordinal } from '../tv/milestones';
+
 const lakhs = (n, digits) => String(Number((Number(n || 0) / 100000).toFixed(digits)));
 export const showLakhs = (n) => lakhs(n, 2);
 
@@ -15,6 +17,24 @@ export function newLeader(before, people) {
   const now = podium(people)[0];
   return before && now && before !== now.name ? now.name : null;
 }
+
+// Everyone whose number went up since the last look, biggest first. `before` is totals() of the same month.
+export const totals = (people) => Object.fromEntries((people || []).map((p) => [p.name, p.revenue]));
+export function gains(before, people) {
+  if (!before) return [];
+  return (people || []).map((p, i) => ({ name: p.name, added: p.revenue - (before[p.name] || 0), total: p.revenue, place: i + 1 }))
+    .filter((g) => g.added >= 1)
+    .sort((a, b) => b.added - a.added);
+}
+
+// Two updates waiting for the screen become one: amounts add up, the newest total and place win.
+export function mergeGains(older, newer) {
+  const all = new Map((older || []).map((g) => [g.name, g]));
+  (newer || []).forEach((g) => all.set(g.name, { ...g, added: g.added + (all.get(g.name)?.added || 0) }));
+  return [...all.values()].sort((a, b) => b.added - a.added);
+}
+
+export const gainLine = (g) => `${g.name} adds ${showGap(g.added)}!`;
 
 const CHEERS = [
   'One more closing can change this board.',
@@ -54,12 +74,24 @@ export function myLine(people, me) {
 }
 
 // What the voice says, in order. `spot` is the podium place to light up while it is said.
-export function script(people, prize, { leader, turn = 0 } = {}) {
+export function script(people, prize, { leader, added = [], turn = 0 } = {}) {
   const top = podium(people);
   if (!top.length) {
     return [{ text: `Attention sales team! The highest revenue race has started. The prize is a ${prize}. Who will take the lead?` }, { text: cheer(turn) }];
   }
   const out = [{ text: leader ? `Attention everyone! We have a new leader! ${leader} takes the top spot!` : 'Attention sales team! Here is the live sales contest.' }];
+  const news = added.slice(0, 4).map((g) => ({
+    spot: g.place <= 3 ? g.place - 1 : undefined,
+    text: `${g.name} adds ${sayAmount(g.added)}, and is now at ${sayAmount(g.total)}, in ${ordinal(g.place)} place! Well done ${g.name}!`,
+  }));
+  if (news.length && !leader) {                              // a new number: say that, not the whole board again
+    const star = added[0];
+    const goal = star.place > 1 && people[star.place - 2];
+    const gap = goal ? goal.revenue - star.total : 0;
+    if (gap > 0) news.push({ spot: star.place <= 4 ? star.place - 2 : undefined, text: `Only ${sayAmount(gap)} more to catch ${goal.name}!` });
+    return [{ text: 'Attention sales team! A new number is on the board!' }, ...news, { text: `The race for the ${prize} is not over yet! ${cheer(turn)}` }];
+  }
+  out.push(...news);
   const place = ['In first place', 'In second place', 'In third place'];
   top.forEach((p, i) => out.push({ spot: i, text: `${place[i]}, ${p.name}, with ${sayAmount(p.revenue)}!` }));
   if (top[1] && top[0].revenue > top[1].revenue) out.push({ spot: 1, text: `${top[1].name}, you are only ${sayAmount(top[0].revenue - top[1].revenue)} behind ${top[0].name}. Go for it!` });

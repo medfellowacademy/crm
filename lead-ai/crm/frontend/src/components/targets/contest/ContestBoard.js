@@ -16,7 +16,7 @@ const metal = (backgroundImage) => ({ backgroundImage, WebkitBackgroundClip: 'te
 const oneLine = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 const nameSize = (name) => Math.min(2, 21 / Math.max(6, name.length));
 
-export default function ContestBoard({ people, prize, line, spot = null, leader, photo, style }) {
+export default function ContestBoard({ people, prize, line, spot = null, leader, fresh, photo, style }) {
   const top = podium(people);
   const at = (o) => ({ position: 'absolute', ...o });
   return (
@@ -29,7 +29,7 @@ export default function ContestBoard({ people, prize, line, spot = null, leader,
       <div style={{ position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', borderRadius: '1.6cqw', color: '#fff', fontFamily: BODY_FONT, background: '#0a0303 url(/sales-contest.jpg) center / cover', textAlign: 'center' }}>
         <div style={at({ left: '26%', right: '4%', top: '3.5%', fontFamily: DISPLAY_FONT, textTransform: 'uppercase', transform: 'skewX(-8deg)' })}>
           <div style={{ display: 'inline-block', fontFamily: BODY_FONT, fontWeight: 700, fontSize: '1.35cqw', letterSpacing: '.45cqw', padding: '.3cqw 2cqw', background: '#a80c0c', borderRadius: '.4cqw' }}>
-            {leader ? '★ New leader ★' : '• Live leaderboard •'}
+            {(leader && '★ New leader ★') || (fresh && '★ New number ★') || '• Live leaderboard •'}
           </div>
           <div style={{ fontSize: '5.4cqw', lineHeight: 1.12, ...metal(WHITE) }}>Sales contest</div>
           <div style={{ fontSize: '3.7cqw', lineHeight: 1.1, ...metal(RED) }}>Highest revenue race</div>
