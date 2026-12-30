@@ -608,7 +608,7 @@ def assert_not_self(actor: dict, target_user: dict, *, action: str) -> None:
 
 _USER_SENSITIVE_FIELDS = ("password", "password_hash", "hashed_password", "salt",
                           "reset_token", "reset_token_expires", "otp", "otp_secret",
-                          "monthly_salary")   # pay is shown on the Payroll page only
+                          "monthly_salary")   # pay is shown in Attendance > Payroll only
 
 
 def sanitize_user(user: Optional[dict]) -> Optional[dict]:

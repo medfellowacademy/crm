@@ -181,6 +181,45 @@ def api(monkeypatch):
     return c
 
 
+SLIP = {"user_email": "ravi@x.in", "user_name": "Ravi", "month": "2026-10", "gross_salary": 31000,
+        "days_absent": 1, "days_late": 2, "late_deduction_per_day": 100, "incentive_amount": 2800,
+        # figures the browser may send are ignored - the server works them out
+        "net_salary": 999999, "total_deduction": 0, "absent_deduction": 0}
+
+
+class TestSlipSave:
+    def test_server_recomputes_every_amount(self, api):
+        r = api.post("/api/attendance/salary-slips", json=SLIP)
+        assert r.status_code == 200
+        row = api.db.tables["salary_slips"][0]
+        assert row["net_salary"] == 31000 - 1000 - 200 + 2800 and row["absent_deduction"] == 1000
+        assert row["working_days"] == 31 and row["generated_by"] == "boss@x.in"
+
+    def test_saving_twice_replaces_instead_of_duplicating(self, api):
+        api.post("/api/attendance/salary-slips", json=SLIP)
+        r = api.post("/api/attendance/salary-slips", json={**SLIP, "days_absent": 0}).json()
+        assert r["replaced"] is True
+        rows = api.db.tables["salary_slips"]
+        assert len(rows) == 1 and rows[0]["absent_deduction"] == 0
+
+    def test_different_months_are_separate_slips(self, api):
+        api.post("/api/attendance/salary-slips", json=SLIP)
+        api.post("/api/attendance/salary-slips", json={**SLIP, "month": "2026-11"})
+        assert len(api.db.tables["salary_slips"]) == 2
+
+    def test_incentive_breakdown_is_kept(self, api):
+        api.post("/api/attendance/salary-slips", json={**SLIP, "incentive_revenue": 250000, "incentive_collected": 140000,
+                                                       "incentive_sales": 2, "incentive_pct": 83.3, "incentive_rate": 2})
+        assert api.db.tables["salary_slips"][0]["incentive_collected"] == 140000
+
+    def test_bad_month_is_rejected(self, api):
+        assert api.post("/api/attendance/salary-slips", json={**SLIP, "month": "2026-13"}).status_code == 422
+
+    def test_non_admin_cannot_save(self, api):
+        api.as_user({"email": "ravi@x.in", "full_name": "Ravi", "role": "Counselor", "restrictions": {}})
+        assert api.post("/api/attendance/salary-slips", json=SLIP).status_code == 403
+
+
 class TestPayrollEndpoints:
     def test_everything_is_admin_only(self, api):
         api.as_user({"email": "ravi@x.in", "full_name": "Ravi", "role": "Counselor", "restrictions": {}})
@@ -189,6 +228,7 @@ class TestPayrollEndpoints:
                              ("get", "/api/payroll/duplicate-slips")]:
             assert getattr(api, method)(path).status_code == 403
         assert api.put("/api/payroll/employees/1/salary", json={"monthly_salary": 1}).status_code == 403
+        assert api.post("/api/payroll/calc", json={"gross_salary": 1, "month": "2026-10"}).status_code == 403
 
     def test_set_and_list_salary(self, api):
         assert api.put("/api/payroll/employees/1/salary", json={"monthly_salary": 31000}).json()["monthly_salary"] == 31000
@@ -226,6 +266,11 @@ class TestPayrollEndpoints:
         api.db.broken = True
         assert api.get("/api/payroll/incentive-settings").json()["stored"] is False
         assert api.put("/api/payroll/incentive-settings", json={"base": "collected", "slabs": []}).status_code == 503
+
+    def test_calc_matches_the_slip_maths(self, api):
+        r = api.post("/api/payroll/calc", json={"gross_salary": 31000, "month": "2026-10", "days_absent": 1,
+                                                "days_late": 2, "late_deduction_per_day": 100, "incentive_amount": 2800})
+        assert r.json()["net_salary"] == 32600
 
     def test_duplicate_slips_are_listed(self, api):
         api.db.tables["salary_slips"] = [

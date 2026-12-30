@@ -282,3 +282,6 @@ class TestSanitizeUser:
 
     def test_none_passes_through(self):
         assert rbac.sanitize_user(None) is None
+
+    def test_salary_is_not_in_the_staff_list(self):
+        assert "monthly_salary" not in rbac.sanitize_user({"id": 1, "monthly_salary": 5})

@@ -23,7 +23,6 @@ const MetaLeadsPage             = lazy(() => import('./pages/MetaLeadsPage'));
 const WebsiteLeadsPage          = lazy(() => import('./pages/WebsiteLeadsPage'));
 const AIChatPage                = lazy(() => import('./pages/AIChatPage'));
 const AttendancePage            = lazy(() => import('./pages/AttendancePage'));
-const PayrollPage               = lazy(() => import('./pages/PayrollPage'));
 const CallsPage                 = lazy(() => import('./pages/CallsPage'));
 const DepartmentsPage           = lazy(() => import('./pages/DepartmentsPage'));
 const BrochuresPage             = lazy(() => import('./pages/BrochuresPage'));
@@ -144,7 +143,6 @@ function AppRoutes() {
                       <Route path="/audit-logs" element={<AuditLogs />} />
                     )}
                     <Route path="/payments" element={<PaymentsPage />} />
-                    <Route path="/payroll" element={<PayrollPage />} />
                     <Route path="/meta-leads" element={<MetaLeadsPage />} />
                     <Route path="/website-leads" element={<WebsiteLeadsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />

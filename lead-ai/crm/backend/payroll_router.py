@@ -6,10 +6,10 @@ Payroll - `/api/payroll/*` (Super Admin only, like the rest of salary handling).
   GET/PUT /incentive-settings        how incentive is worked out (base amount + achievement slabs)
   GET  /incentive?month&user_email   a person's sales incentive for a month, with the numbers behind it
   GET/PUT/DELETE /incentives         incentives recorded by hand: employee + month + revenue + % -> amount
+  POST /calc                         every amount of a salary slip, worked out server-side
   GET  /duplicate-slips              employee-months that have more than one saved slip
 """
 
-from datetime import datetime
 from typing import List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Request
@@ -32,17 +32,6 @@ def _admin(request: Request) -> dict:
     if not _view_all(current, vis.HIDE_PAYROLL):
         raise HTTPException(status_code=403, detail="Admin role required")
     return current
-
-
-def _audit(actor: dict, what: str) -> None:
-    """Who did what, never the amounts: the audit log is read by people who may not see pay."""
-    try:
-        supabase_data.client.table("activities").insert({
-            "activity_type": "security", "description": f"[payroll] {what}",
-            "created_by": actor.get("full_name") or actor.get("email"), "created_at": datetime.utcnow().isoformat(),
-        }).execute()
-    except Exception as e:  # an audit failure must not undo the change
-        logger.error(f"payroll audit failed: {e}")
 
 
 def load_settings() -> tuple:
@@ -84,7 +73,6 @@ def set_salary(user_id: int, body: SalaryBody, request: Request):
     if not rows:
         raise HTTPException(status_code=404, detail="User not found")
     logger.info("Monthly salary of user {} set by {}", user_id, current["email"])
-    _audit(current, f"changed the monthly salary of {rows[0].get('full_name') or user_id}")
     return {"ok": True, "monthly_salary": body.monthly_salary}
 
 
@@ -197,6 +185,32 @@ def delete_incentive(incentive_id: int, request: Request):
     if not rows:
         raise HTTPException(status_code=404, detail="Incentive not found")
     return {"ok": True}
+
+
+# -- slip maths -----------------------------------------------------------
+
+class CalcBody(BaseModel):
+    gross_salary: float = Field(ge=0, le=100_000_000)
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    days_absent: float = Field(0, ge=0, le=31)
+    days_late: float = Field(0, ge=0, le=31)
+    leaves_used: float = Field(0, ge=0, le=31)
+    late_deduction_per_day: float = Field(0, ge=0, le=1_000_000)
+    advance_deduction: float = Field(0, ge=0, le=100_000_000)
+    leave_payout_days: float = Field(0, ge=0, le=365)
+    incentive_amount: float = Field(0, ge=0, le=100_000_000)
+
+
+def calc_from(body) -> dict:
+    return payroll.compute_slip(
+        body.gross_salary, body.month, body.days_absent, body.days_late, body.leaves_used,
+        body.late_deduction_per_day, body.advance_deduction, body.leave_payout_days, body.incentive_amount)
+
+
+@router.post("/calc")
+def calc(body: CalcBody, request: Request):
+    _admin(request)
+    return calc_from(body)
 
 
 # -- duplicate slips ------------------------------------------------------

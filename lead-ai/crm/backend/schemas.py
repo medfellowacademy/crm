@@ -437,14 +437,14 @@ VALID_PAGE_KEYS = {
     '/clinical-training', '/calls',
     '/conversion-time', '/cohort-analysis',
     '/meta-leads', '/website-leads', '/analytics',
-    '/payments', '/payroll',
+    '/payments',
     '/hospitals', '/courses', '/attendance', '/user-activity',
     '/lead-update-activity', '/sla', '/score-decay',
     '/users', '/audit-logs',
 }
 
 def _validate_page_grants_value(v):
-    """page_grants is a list of page route keys ('/leads', '/payments', '/payroll', ...)
+    """page_grants is a list of page route keys ('/leads', '/payments', ...)
     that restricts which pages the user can access within their departments.
     Empty / None = no restriction, full department access."""
     if not v:
@@ -479,7 +479,7 @@ class UserCreate(BaseModel):
     reports_to: Optional[int] = None
     is_active: Optional[bool] = True
     departments: Optional[list] = None  # e.g. ["sales","finance"]
-    page_grants: Optional[list] = None  # e.g. ["/leads","/payments", "/payroll"] — restricts pages within departments
+    page_grants: Optional[list] = None  # e.g. ["/leads","/payments"] — restricts pages within departments
     date_of_joining: Optional[str] = None  # 'YYYY-MM-DD' — actual employment start, not the CRM account's created_at
 
     @field_validator('phone', 'date_of_joining', mode='before')
