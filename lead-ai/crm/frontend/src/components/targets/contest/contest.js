@@ -1,12 +1,11 @@
 // The monthly revenue race: who is on the podium, and what gets said about it. Pure, so it can be tested.
 
 import { ordinal } from '../tv/milestones';
+import { CHEERS, FIXED, inPlace, named, sayAmount } from './voice';
 
 const lakhs = (n, digits) => String(Number((Number(n || 0) / 100000).toFixed(digits)));
 export const showLakhs = (n) => lakhs(n, 2);
 
-// "21.5 lakhs" is easier to hear than "21.47 lakhs"; small amounts are said in thousands.
-export const sayAmount = (n) => (n >= 100000 ? `${lakhs(n, 1)} lakhs` : `${Math.max(1, Math.round(n / 1000))} thousand`);
 const showGap = (n) => (n >= 100000 ? `₹${showLakhs(n)}L` : `₹${Math.max(1, Math.round(n / 1000))}K`);
 
 const racing = (people) => (people || []).filter((p) => p.revenue > 0);
@@ -36,13 +35,6 @@ export function mergeGains(older, newer) {
 
 export const gainLine = (g) => `${g.name} adds ${showGap(g.added)}!`;
 
-const CHEERS = [
-  'One more closing can change this board.',
-  'Every follow-up today is a step up the podium.',
-  'Champions make the extra call.',
-  'The next enrollment could be yours.',
-  'Finish the day stronger than you started it.',
-];
 export const cheer = (n) => CHEERS[Math.abs(n) % CHEERS.length];
 
 // Encouragement lines, one per person chasing. All of them name someone and say what it takes.
@@ -73,30 +65,53 @@ export function myLine(people, me) {
   return `You are ${showGap(gap)} behind ${goal.name}. You can do it!`;
 }
 
-// What the voice says, in order. `spot` is the podium place to light up while it is said.
+// What is announced, in order: `text` is shown, `say` is the recorded phrases that speak it, and
+// `spot` is the podium place that lights up meanwhile.
 export function script(people, prize, { leader, added = [], turn = 0 } = {}) {
   const top = podium(people);
-  if (!top.length) {
-    return [{ text: `Attention sales team! The highest revenue race has started. The prize is a ${prize}. Who will take the lead?` }, { text: cheer(turn) }];
-  }
-  const out = [{ text: leader ? `Attention everyone! We have a new leader! ${leader} takes the top spot!` : 'Attention sales team! Here is the live sales contest.' }];
+  const cheerUp = { text: cheer(turn), say: [cheer(turn)] };
+  if (!top.length) return [{ text: `The highest revenue race has started. Who will win the ${prize}?`, say: [FIXED.open] }, cheerUp];
+  const end = {
+    text: `Who will win the ${prize}? It's not over yet! ${cheer(turn)}`,
+    say: [prize.trim().toLowerCase() === 'brand new phone' ? FIXED.phone : FIXED.prize, cheer(turn)],
+  };
   const news = added.slice(0, 4).map((g) => ({
     spot: g.place <= 3 ? g.place - 1 : undefined,
     text: `${g.name} adds ${sayAmount(g.added)}, and is now at ${sayAmount(g.total)}, in ${ordinal(g.place)} place! Well done ${g.name}!`,
+    say: [named('adds', g.name), sayAmount(g.added), FIXED.now, sayAmount(g.total), inPlace(g.place), named('praise', g.name)].filter(Boolean),
   }));
   if (news.length && !leader) {                              // a new number: say that, not the whole board again
     const star = added[0];
     const goal = star.place > 1 && people[star.place - 2];
     const gap = goal ? goal.revenue - star.total : 0;
-    if (gap > 0) news.push({ spot: star.place <= 4 ? star.place - 2 : undefined, text: `Only ${sayAmount(gap)} more to catch ${goal.name}!` });
-    return [{ text: 'Attention sales team! A new number is on the board!' }, ...news, { text: `The race for the ${prize} is not over yet! ${cheer(turn)}` }];
+    if (gap > 0) {
+      news.push({
+        spot: star.place <= 4 ? star.place - 2 : undefined, text: `Only ${sayAmount(gap)} more to catch ${goal.name}!`,
+        say: [FIXED.gap, sayAmount(gap), named('catch', goal.name)],
+      });
+    }
+    return [{ text: FIXED.news, say: [FIXED.news] }, ...news, end];
   }
-  out.push(...news);
-  const place = ['In first place', 'In second place', 'In third place'];
-  top.forEach((p, i) => out.push({ spot: i, text: `${place[i]}, ${p.name}, with ${sayAmount(p.revenue)}!` }));
-  if (top[1] && top[0].revenue > top[1].revenue) out.push({ spot: 1, text: `${top[1].name}, you are only ${sayAmount(top[0].revenue - top[1].revenue)} behind ${top[0].name}. Go for it!` });
+  const out = [leader
+    ? { text: `Attention everyone! We have a new leader! ${leader} takes the top spot!`, say: [FIXED.leader, named('leads', leader)] }
+    : { text: FIXED.start, say: [FIXED.start] }, ...news];
+  top.forEach((p, i) => out.push({
+    spot: i, text: `In ${['first', 'second', 'third'][i]} place, ${p.name}, with ${sayAmount(p.revenue)}!`,
+    say: [named(`place${i + 1}`, p.name), sayAmount(p.revenue)],
+  }));
+  if (top[1] && top[0].revenue > top[1].revenue) {
+    const gap = sayAmount(top[0].revenue - top[1].revenue);
+    out.push({
+      spot: 1, text: `${top[1].name}, you are only ${gap} behind ${top[0].name}. Go for it!`,
+      say: [named('only', top[1].name), gap, named('behind', top[0].name)],
+    });
+  }
   const next = racing(people).slice(3, 6).map((p) => p.name);
-  if (next.length) out.push({ text: `${next.length > 1 ? `${next.slice(0, -1).join(', ')} and ${next[next.length - 1]}` : next[0]}, the podium is waiting for you.` });
-  out.push({ text: `Who will win the ${prize}? It's not over yet! ${cheer(turn)}` });
-  return out;
+  if (next.length) {
+    out.push({
+      text: `${next.length > 1 ? `${next.slice(0, -1).join(', ')} and ${next[next.length - 1]}` : next[0]}, the podium is waiting for you.`,
+      say: [...next.map((n) => named('call', n)), FIXED.podium],
+    });
+  }
+  return [...out, end];
 }

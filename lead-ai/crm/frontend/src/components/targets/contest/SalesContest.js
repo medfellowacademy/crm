@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Space } from 'antd';
 import { SoundOutlined } from '@ant-design/icons';
+import { targetsAPI } from '../../../api/api';
 import { AuthAvatar } from '../SalesAvatar';
 import { LEMON, INK } from '../salesTheme';
 import ContestBoard from './ContestBoard';
@@ -11,6 +12,7 @@ const SEEN = 'sales_contest_seen';
 const seen = () => { try { return !!sessionStorage.getItem(SEEN); } catch { return true; } };
 const markSeen = () => { try { sessionStorage.setItem(SEEN, '1'); } catch { /* private mode */ } };
 
+const loadNames = (codes) => targetsAPI.voice(codes).then((r) => r.data);
 const photo = (p, ring, on) => (
   <AuthAvatar userId={p.user_id} version={p.avatar_v} name={p.name} ring={ring} glow={on} size={40} ringWidth={2} style={{ width: '4.6cqw', height: '4.6cqw', fontSize: '1.7cqw' }} />
 );
@@ -60,7 +62,7 @@ export default function SalesContest({ people, contest, me }) {
         <Button icon={<SoundOutlined />} style={{ background: LEMON, borderColor: LEMON, color: INK, fontWeight: 700 }} onClick={() => play()}>Play announcement</Button>
       </div>
       {show && (
-        <ContestAnnouncement key={show.id} people={people} prize={contest.prize} voice={contest.voice} ctx={show.ctx} leader={show.leader} turn={turn} photo={photo} onDone={() => setShow(null)}>
+        <ContestAnnouncement key={show.id} people={people} prize={contest.prize} voice={contest.voice} ctx={show.ctx} leader={show.leader} turn={turn} photo={photo} loadNames={loadNames} onDone={() => setShow(null)}>
           <Space style={{ width: '100%', justifyContent: 'center', marginTop: 14 }}>
             {!show.ctx && <Button icon={<SoundOutlined />} type="primary" onClick={() => play(show.leader)}>Play with sound</Button>}
             <Button onClick={() => setShow(null)}>Close</Button>

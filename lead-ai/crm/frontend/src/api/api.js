@@ -321,6 +321,7 @@ export const targetsAPI = {
   newScreen: (reset = false) => api.post('/api/targets/screen', null, { params: reset ? { reset: true } : {} }),
   revokeScreen: () => api.delete('/api/targets/screen'),
   saveScreenSettings: (settings) => api.put('/api/targets/screen/settings', settings),
+  voice: (codes) => api.get('/api/targets/voice', { params: { codes: codes.join(',') } }),
   avatar: (userId) => api.get(`/api/targets/avatars/${userId}`, { responseType: 'blob' }),
   setAvatar: (userId, image) => api.put(`/api/targets/avatars/${userId}`, { image }),
   removeAvatar: (userId) => api.delete(`/api/targets/avatars/${userId}`),
@@ -331,6 +332,7 @@ export const targetsAPI = {
 // "401 -> bounce to /login" handling.
 export const displayAPI = {
   feed: (token) => axios.get(`${API_BASE_URL}/api/display/${encodeURIComponent(token)}`, { timeout: 20000 }),
+  voice: (token, codes) => axios.get(`${API_BASE_URL}/api/display/${encodeURIComponent(token)}/voice`, { params: { codes: codes.join(',') }, timeout: 20000 }),
   // <img> can't send headers, so the secret travels in the path; ?v busts the cache when a photo changes
   avatarUrl: (token, userId, v) => `${API_BASE_URL}/api/display/${encodeURIComponent(token)}/avatar/${userId}?v=${v || 0}`,
 };

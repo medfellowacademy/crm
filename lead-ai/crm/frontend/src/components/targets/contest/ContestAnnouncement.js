@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ContestBoard from './ContestBoard';
 import { chaseLines, gainLine, script } from './contest';
-import { INTRO_SECONDS, playContestIntro, speakLines } from './contestSound';
+import { INTRO_SECONDS, loadVoice, playContestIntro, playLines, startBeat } from './contestSound';
 
 // The full announcement in the middle of the screen: music, then every name read out while its podium lights up.
 // `ctx` is an unlocked AudioContext, or null to run it silently. Calls onDone when it has finished.
-export default function ContestAnnouncement({ people, prize, voice, ctx, leader, added = [], turn = 0, photo, onDone, children }) {
-  const first = useRef({ people, prize, voice, ctx, leader, added, turn });     // one announcement keeps one script
+export default function ContestAnnouncement({ people, prize, voice, ctx, leader, added = [], turn = 0, photo, loadNames, onDone, children }) {
+  const first = useRef({ people, prize, voice, ctx, leader, added, turn, loadNames });     // one announcement keeps one script
   const done = useRef(onDone);
   done.current = onDone;
   const [spot, setSpot] = useState(null);
@@ -17,14 +17,22 @@ export default function ContestAnnouncement({ people, prize, voice, ctx, leader,
     if (f.ctx) { try { playContestIntro(f.ctx); } catch { /* sound is optional */ } }
     let stop;
     let last;
-    const start = setTimeout(() => {
-      stop = speakLines(script(f.people, f.prize, { leader: f.leader, added: f.added, turn: f.turn }), {
-        voice: f.voice && !!f.ctx,
+    let gone = false;
+    let endBeat = () => {};
+    const lines = script(f.people, f.prize, { leader: f.leader, added: f.added, turn: f.turn });
+    const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    const clips = f.ctx && f.voice ? Promise.race([loadVoice(f.ctx, lines, f.loadNames), wait(10000)]).catch(() => null) : null;
+    Promise.all([clips, wait(INTRO_SECONDS * 1000)]).then(([ready]) => {
+      if (gone) return;
+      if (f.ctx) { try { endBeat = startBeat(f.ctx); } catch { /* sound is optional */ } }
+      stop = playLines(lines, {
+        ctx: f.ctx,
+        clips: ready,
         onLine: (l) => { setSpot(l.spot ?? null); setLine(l.text); },
-        onDone: () => { setSpot(null); last = setTimeout(() => done.current?.(), 2500); },
+        onDone: () => { setSpot(null); endBeat(); endBeat = () => {}; last = setTimeout(() => done.current?.(), 2500); },
       });
-    }, INTRO_SECONDS * 1000);
-    return () => { clearTimeout(start); clearTimeout(last); stop?.(); };
+    });
+    return () => { gone = true; clearTimeout(last); stop?.(); endBeat(); };
   }, []);
 
   return (

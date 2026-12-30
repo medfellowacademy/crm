@@ -14,6 +14,7 @@ in the URL IS the credential, so every handler there checks it against
 """
 
 import hmac
+import re
 import secrets
 import threading
 from datetime import datetime, time, timezone
@@ -95,6 +96,19 @@ def _contest() -> dict:
         logger.warning(f"office_screens unavailable: {e}")
         row = None
     return tv.clean_settings((row or {}).get("settings"))["contest"]
+
+
+def _voice(codes: str) -> dict:
+    """Recorded phrases with staff names, {code: base64 mp3}. Codes that have no recording are left out."""
+    want = sorted({c for c in codes.split(",") if re.fullmatch(r"[0-9a-f]{16}", c)})[:60]
+    if not want:
+        return {}
+    try:
+        rows = supabase_data.client.table("contest_voice").select("code,audio").in_("code", want).execute().data or []
+    except Exception as e:  # table missing until the migration is applied: the voice says "our sales star"
+        logger.warning(f"contest_voice unavailable: {e}")
+        return {}
+    return {r["code"]: r["audio"] for r in rows}
 
 
 def _build_progress(month: str) -> dict:
@@ -192,6 +206,11 @@ def save_targets(body: TargetsBody, month: Optional[str] = Query(None), current_
 # --------------------------------------------------------------------------
 # Profile photos (leaderboard + enrollment celebration)
 # --------------------------------------------------------------------------
+
+@router.get("/voice")
+def get_voice(codes: str = Query(max_length=2000), current_user: dict = Depends(get_current_user)):
+    return _voice(codes)
+
 
 class AvatarBody(BaseModel):
     image: str = Field(max_length=st.AVATAR_MAX_CHARS + 100)
@@ -486,6 +505,13 @@ def display_feed(token: str):
             _display_cache[month] = core
     slides = {k: _slide(k, month) for k in settings["slides"] if k not in ("sales", "teams")}
     return {**core, "settings": settings, "slides": slides}
+
+
+@display_router.get("/{token}/voice")
+def display_voice(token: str, codes: str = Query(max_length=2000)):
+    if not _token_ok(token):
+        raise HTTPException(status_code=404, detail="Not found")
+    return _voice(codes)
 
 
 @display_router.get("/{token}/avatar/{user_id}")

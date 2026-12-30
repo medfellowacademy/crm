@@ -156,12 +156,17 @@ class FakeQuery:
     def order(self, *a, **k): return self
     def limit(self, *a, **k): return self
     def eq(self, col, val): self.filters.append((col, val)); return self
+    def in_(self, col, vals): self.within = (col, set(vals)); return self
     def insert(self, row): self.op, self.payload = "insert", row; return self
     def update(self, row): self.op, self.payload = "update", row; return self
     def delete(self): self.op = "delete"; return self
     def upsert(self, rows, on_conflict=None): self.op, self.payload, self.key = "upsert", rows, on_conflict; return self
 
-    def _match(self, r): return all(r.get(c) == v for c, v in self.filters)
+    within = None
+
+    def _match(self, r):
+        ok = self.within is None or r.get(self.within[0]) in self.within[1]
+        return ok and all(r.get(c) == v for c, v in self.filters)
 
     def execute(self):
         if self.db.broken:
@@ -394,6 +399,16 @@ class TestSlideSettings:
         want = {"on": False, "prize": "Gold watch", "every": 5, "voice": False}
         assert api.get(f"/api/display/{token}").json()["settings"]["contest"] == want
         assert api.get("/api/targets/progress").json()["contest"] == want
+
+    def test_voice_recordings_need_a_login_or_the_tv_link(self, api):
+        token, key = self._link(api), "0123456789abcdef"
+        api.tables["contest_voice"] = [{"code": key, "audio": "QUJD"}]
+        assert api.get(f"/api/targets/voice?codes={key},bad!,{'f' * 16}").json() == {key: "QUJD"}
+        assert api.get(f"/api/display/{token}/voice?codes={key}").json() == {key: "QUJD"}
+        assert api.get(f"/api/display/wrong/voice?codes={key}").status_code == 404
+        assert api.get("/api/targets/voice?codes=x").json() == {}
+        api.app.dependency_overrides.clear()
+        assert api.get(f"/api/targets/voice?codes={key}").status_code in (401, 403)
 
     def test_needs_a_link_first(self, api):
         assert api.put("/api/targets/screen/settings", json={"slides": ["sales"], "seconds": 15}).status_code == 409

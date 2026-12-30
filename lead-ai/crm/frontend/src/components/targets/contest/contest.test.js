@@ -1,5 +1,6 @@
-import { podium, newLeader, chaseLines, myLine, script, sayAmount, showLakhs, gains, mergeGains, totals } from './contest';
-import { speakLines } from './contestSound';
+import { podium, newLeader, chaseLines, myLine, script, showLakhs, gains, mergeGains, totals } from './contest';
+import { loadVoice, playLines } from './contestSound';
+import { code, generalPhrases, GENERIC, phrasesFor, sayAmount } from './voice';
 
 const P = (name, revenue) => ({ name, revenue });
 const race = [P('A', 2147000), P('B', 1767798), P('C', 1325400), P('D', 933159), P('E', 0)];
@@ -55,9 +56,9 @@ describe('new numbers', () => {
   });
   test('the voice says who added how much, the new total, the place and who is next', () => {
     const s = script(race, 'Phone', { added: gains(before, race) });
-    expect(s[1]).toEqual({ spot: 2, text: 'C adds 3.3 lakhs, and is now at 13.3 lakhs, in 3rd place! Well done C!' });
+    expect(s[1]).toMatchObject({ spot: 2, text: 'C adds 3.3 lakhs, and is now at 13.3 lakhs, in 3rd place! Well done C!' });
     expect(s[2].spot).toBeUndefined();
-    expect(s[3]).toEqual({ spot: 1, text: 'Only 4.4 lakhs more to catch B!' });
+    expect(s[3]).toMatchObject({ spot: 1, text: 'Only 4.4 lakhs more to catch B!' });
   });
   test('a sale that takes the lead gets both: the new leader and the amount', () => {
     const t = script(race, 'Phone', { leader: 'A', added: [{ name: 'A', added: 400000, total: 2147000, place: 1 }] }).map((x) => x.text).join(' ');
@@ -65,39 +66,76 @@ describe('new numbers', () => {
   });
 });
 
-describe('reading the lines out', () => {
-  const lines = [{ text: 'first line of the script' }, { text: 'second line of the script' }];
-  const setup = (speak) => {
-    window.SpeechSynthesisUtterance = function U(text) { this.text = text; };
-    window.speechSynthesis = { getVoices: () => [], cancel: jest.fn(), speak };
-    const seen = [];
-    const onDone = jest.fn();
-    const stop = speakLines(lines, { voice: true, onLine: (l) => seen.push(l.text), onDone });
-    return { seen, onDone, stop };
-  };
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => { jest.useRealTimers(); delete window.speechSynthesis; delete window.SpeechSynthesisUtterance; });
+describe('the recorded voice', () => {
+  const people = [P('Asha', 21470000), P('Ravi', 4123456), P('Meera', 1325400), P('Zoya', 99600), P('Kiran', 45000), P('Dev', 300), P('Nila', 0)];
+  const general = new Set(generalPhrases());
+  const mine = new Set(people.flatMap((p) => phrasesFor(p.name)));
+  const added = [{ name: 'Zoya', added: 99499, total: 99600, place: 4 }, { name: 'Nila', added: 12, total: 12, place: 14 }];
 
-  test.each([
-    ['finishes at once', (u) => u.onend()],
-    ['fails', (u) => u.onerror()],
-    ['never answers', () => {}],
-  ])('a voice that %s still leaves time to read, and the announcement always ends', (_, speak) => {
-    const { seen, onDone } = setup(speak);
-    jest.advanceTimersByTime(1000);
-    expect(seen).toHaveLength(1);
-    jest.advanceTimersByTime(30000);
-    expect(seen).toHaveLength(2);
-    expect(onDone).toHaveBeenCalledTimes(1);
+  test('every phrase of every kind of announcement has been recorded', () => {
+    const scripts = [0, 1, 2, 3, 4].flatMap((turn) => [
+      script(people, 'Brand new phone', { turn }), script(people, 'Gold watch', { turn, leader: 'Asha' }), script(people, 'x', { turn, added }),
+      script(people, 'x', { turn, leader: 'Asha', added }), script([], 'x', { turn }), script([P('Asha', 5)], 'x', { turn }),
+    ]).flat();
+    scripts.forEach((l) => {
+      expect(l.say.length).toBeGreaterThan(0);
+      l.say.forEach((p) => { if (p.name) { expect(mine.has(p.name)).toBe(true); expect(general.has(p.alt)).toBe(true); } else expect([p, general.has(p)]).toEqual([p, true]); });
+    });
+    for (let n = 1; n < 30000000; n = Math.ceil(n * 1.07)) expect([n, general.has(sayAmount(n))]).toEqual([n, true]);
   });
 
-  test('closing it stops everything', () => {
-    const { seen, onDone, stop } = setup((u) => u.onend());
-    stop();
-    jest.advanceTimersByTime(60000);
-    expect(seen).toHaveLength(1);
-    expect(onDone).not.toHaveBeenCalled();
-    expect(window.speechSynthesis.cancel).toHaveBeenCalledTimes(2);
+  test('codes are unique', () => {
+    const all = [...general, ...mine];
+    expect(new Set(all.map(code)).size).toBe(all.length);
+  });
+
+  const buffer = (duration) => ({ duration });
+  const fakeCtx = () => {
+    const started = [];
+    return {
+      currentTime: 0, destination: {}, started, decodeAudioData: (b, ok) => ok(buffer(1)),
+      createBufferSource: () => { const s = { connect: jest.fn(), start: (at) => started.push([s.buffer, at]), stop: jest.fn() }; return s; },
+    };
+  };
+
+  test('a person without a recording is spoken of generally; missing files are skipped', async () => {
+    global.fetch = jest.fn((u) => Promise.resolve({ ok: !u.includes(code('3 thousand')), arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) }));
+    const lines = [{ text: '', say: [{ name: 'Asha adds', alt: `${GENERIC} adds` }, { name: 'Ravi adds', alt: `${GENERIC} adds` }, '3 thousand'] }];
+    const clips = await loadVoice(fakeCtx(), lines, () => Promise.resolve({ [code('Asha adds')]: btoa('x') }));
+    expect([...clips.keys()].sort()).toEqual(['Asha adds', `${GENERIC} adds`]);
+    const none = await loadVoice(fakeCtx(), lines, () => Promise.reject(new Error('offline')));
+    expect([...none.keys()]).toEqual([`${GENERIC} adds`]);
+    delete global.fetch;
+  });
+
+  describe('playing', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const lines = [{ text: 'one', say: ['a', 'b'] }, { text: 'two', say: ['missing'] }];
+    const go = (o) => { const seen = []; const onDone = jest.fn(); return { seen, onDone, stop: playLines(lines, { onLine: (l) => seen.push(l.text), onDone, ...o }) }; };
+
+    test('phrases follow each other and the next line waits for them', () => {
+      const ctx = fakeCtx();
+      const { seen, onDone } = go({ ctx, clips: new Map([['a', buffer(1)], ['b', buffer(2)]]) });
+      expect(ctx.started.map((x) => x[1])).toEqual([0.05, 1.11]);
+      jest.advanceTimersByTime(3000);
+      expect(seen).toEqual(['one']);
+      jest.advanceTimersByTime(600);
+      expect(seen).toEqual(['one', 'two']);                 // no recording: shown for a reading time instead
+      jest.advanceTimersByTime(2000);
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+    test('without sound it still goes through every line, and closing stops it', () => {
+      const a = go({ ctx: null, clips: null });
+      jest.advanceTimersByTime(10000);
+      expect(a.seen).toHaveLength(2);
+      expect(a.onDone).toHaveBeenCalledTimes(1);
+      const b = go({ ctx: null, clips: null });
+      b.stop();
+      jest.advanceTimersByTime(10000);
+      expect(b.seen).toHaveLength(1);
+      expect(b.onDone).not.toHaveBeenCalled();
+    });
   });
 });
 

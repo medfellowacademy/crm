@@ -378,6 +378,7 @@ export default function OfficeScreenPage() {
         <ContestAnnouncement
           key={`contest-${contest.id}`} people={data.people} prize={settings.contest?.prize || 'Brand new phone'} voice={settings.contest?.voice}
           ctx={soundOn ? audio.current : null} leader={contest.leader} added={contest.added} turn={contest.turn} onDone={next}
+          loadNames={(codes) => displayAPI.voice(token, codes).then((r) => r.data)}
           photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={60} style={{ width: '4.6cqw', height: '4.6cqw', fontSize: '1.7cqw' }} />}
         />
       )}
