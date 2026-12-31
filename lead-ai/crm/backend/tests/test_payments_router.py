@@ -351,3 +351,51 @@ def test_registration_balance_is_kept_out_of_the_emi_overdue_totals(client):
     o = client.get("/api/payments/enrolled").json()
     assert o["overdue_total"] == 12000 and o["overdue_registration_total"] == 8000
     assert sum(a["count"] for a in o["aging"]) == 2
+
+
+PAY = {"paid_on": "2026-09-10", "expected_amount": 5000, "expected_due": "2026-01-01"}
+
+
+def test_repeating_the_same_payment_succeeds_without_recording_it_twice(client):
+    for _ in range(2):
+        assert client.post("/api/payments/L1/emis/0/pay", json=PAY).status_code == 200
+    assert len(client.tables["payment_events"]) == 1
+    other = client.post("/api/payments/L1/emis/0/pay", json={**PAY, "paid_on": "2026-09-11"})
+    assert other.status_code == 400                               # a different payment is still refused
+
+
+def test_repeating_a_part_payment_does_not_split_again(client):
+    body = {**PAY, "amount": 2000, "remaining_due_date": "2026-12-01"}
+    for _ in range(2):
+        assert client.post("/api/payments/L1/emis/0/pay", json=body).status_code == 200
+    assert [e["amount"] for e in client.tables["leads"][0]["emi_details"]] == [2000, 3000]
+
+
+def test_payment_is_refused_when_the_instalment_on_screen_is_not_the_stored_one(client):
+    r = client.post("/api/payments/L1/emis/0/pay", json={**PAY, "expected_amount": 4000})
+    assert r.status_code == 409 and client.tables["leads"][0]["emi_details"][0]["status"] == "pending"
+    assert client.post("/api/payments/L1/emis/0/pay", json={**PAY, "expected_due": "2026-02-01"}).status_code == 409
+
+
+def test_a_saved_payment_is_not_reported_as_failed_when_only_its_log_fails(client, monkeypatch):
+    real = pr.supabase_data.client.table
+
+    def table(name):
+        if name == "payment_events":
+            raise RuntimeError("log down")
+        return real(name)
+    monkeypatch.setattr(pr.supabase_data.client, "table", table, raising=False)
+    assert client.post("/api/payments/L1/emis/0/pay", json=PAY).status_code == 200
+    assert client.tables["leads"][0]["emi_details"][0]["status"] == "paid"
+
+
+def test_payments_changed():
+    old, new = [{"amount": 1}], [{"amount": 1}, {"amount": 2}]
+    seen = {"registration_payments": old, "emi_details": None}
+    data = {"registration_payments": new, "emi_details": []}
+    ch = pr.pa.payments_changed
+    assert not ch({"registration_payments": old, "emi_details": []}, seen, data)
+    assert ch({"registration_payments": [{"amount": 9}], "emi_details": []}, seen, data)
+    assert ch({"registration_payments": old, "emi_details": [{"amount": 5}]}, seen, data)
+    assert not ch({"registration_payments": new, "emi_details": []}, seen, data)      # the same save, arriving twice
+    assert not ch({"registration_payments": new}, seen, {"status": "Hot"})

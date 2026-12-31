@@ -277,7 +277,8 @@ const LeadDetails = () => {
     },
     onError: (error) => {
       justEnrolledRef.current = false;
-      message.error(`Failed to update lead: ${error.message}`);
+      const why = error?.response?.data?.detail;
+      message.error(typeof why === 'string' ? why : `Failed to update lead: ${error.message}`);
     },
   });
 
@@ -450,8 +451,8 @@ const LeadDetails = () => {
 
   const handleEnrollmentSave = (data) => {
     justEnrolledRef.current = true;
-    updateLeadMutation.mutate(data);
-    setEnrollmentModal(false);
+    // closed only once it is saved, so a failed save doesn't lose what was typed
+    updateLeadMutation.mutate(data, { onSuccess: () => setEnrollmentModal(false) });
   };
 
   if (isLoading) {

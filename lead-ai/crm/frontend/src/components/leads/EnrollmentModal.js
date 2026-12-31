@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Modal, Form, InputNumber, Button, Space, Divider,
-  DatePicker, Select, Row, Col, message, Typography, Badge, Alert,
+  DatePicker, Select, Row, Col, message, Typography, Badge, Alert, Spin,
 } from 'antd';
 import { PlusOutlined, DeleteOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { USD_TO_INR, fmtBoth } from '../../utils/finance';
+import { leadsAPI } from '../../api/api';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -84,11 +85,15 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
   const fmt = fmtNum(symbol);
   const parse = parseNum(symbol);
   const isEdit = !addingCourse && lead?.status === 'Enrolled';
+  const leadId = addingCourse ? null : lead?.lead_id;
+  const [state, setState] = useState('ready');       // 'loading' | 'ready' | 'error'
+  const [attempt, setAttempt] = useState(0);
+  // The payments this form was filled from. Sent back on save, so the server can refuse to
+  // replace payments that someone else recorded in the meantime.
+  const seen = useRef(null);
 
-  useEffect(() => {
-    if (!open) return;
+  const fill = useCallback((existing) => {
     setCurrency('INR');
-    const existing = lead || {};
     const saved = safeParse(existing.emi_details, []).filter((e) => e && typeof e === 'object');
     setCancelled(saved.filter((e) => e.status === 'cancelled'));
     const live = saved.filter((e) => e.status !== 'cancelled');
@@ -115,7 +120,28 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
       assigned_to:            existing.assigned_to || undefined,
     });
     forceUpdate(n => n + 1);
-  }, [open, lead]);
+  }, [form]);
+
+  // Filled ONCE per opening: a background refresh of the page must not wipe what is being typed.
+  // A saved lead is always read again first; the page's own copy can be minutes old, and saving
+  // that would undo newer payments.
+  const latestLead = useRef(lead);
+  latestLead.current = lead;
+  useEffect(() => {
+    if (!open) return undefined;
+    seen.current = null;
+    if (!leadId) { fill(latestLead.current || {}); setState('ready'); return undefined; }
+    let stale = false;
+    form.resetFields();
+    setState('loading');
+    leadsAPI.getFresh(leadId).then(({ data }) => {
+      if (stale) return;
+      seen.current = { registration_payments: data.registration_payments ?? null, emi_details: data.emi_details ?? null };
+      fill(data);
+      setState('ready');
+    }).catch(() => { if (!stale) setState('error'); });
+    return () => { stale = true; };
+  }, [open, leadId, attempt, fill, form]);
 
   const handleValuesChange = () => forceUpdate(n => n + 1);
 
@@ -179,6 +205,7 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
         ...cancelled,
       ];
       onSave({
+        ...(seen.current ? { payments_seen: seen.current } : {}),
         ...(addingCourse ? { course_interested: vals.course_interested, assigned_to: vals.assigned_to || null } : {}),
         status:                'Enrolled',
         enrolled_at:           vals.enrolled_at ? ymd(vals.enrolled_at) : null,
@@ -189,7 +216,12 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
         lms_status:            vals.lms_status || 'Not Started',
         lms_modules:           lmsModules,
       });
-    }).catch(() => message.warning('Please fix the highlighted fields'));
+    }).catch((e) => {
+      const first = e?.errorFields?.[0];
+      if (!first) throw e;
+      form.scrollToField(first.name, { block: 'center' });
+      message.error(`Not saved yet: ${first.errors[0]}`);
+    });
   };
 
   const amountRules = [{ required: true, message: 'Enter the amount' }, {
@@ -272,14 +304,20 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
       footer={
         <Space>
           <Button onClick={onCancel}>Cancel</Button>
-          <Button type="primary" loading={loading} onClick={handleSave}
+          <Button type="primary" loading={loading} disabled={state !== 'ready'} onClick={handleSave}
             style={{ background: '#10b981', borderColor: '#10b981' }}>
             {addingCourse ? 'Add course' : (isEdit ? 'Save payment details' : 'Confirm Enrollment')}
           </Button>
         </Space>
       }
     >
-      <Form form={form} layout="vertical" onValuesChange={handleValuesChange}>
+      {state === 'error' && (
+        <Alert type="error" showIcon style={{ marginBottom: 12 }} message="Couldn't load the latest payment details"
+          description="Nothing was changed."
+          action={<Button size="small" onClick={() => setAttempt(n => n + 1)}>Try again</Button>} />
+      )}
+      <Spin spinning={state === 'loading'} tip="Loading the latest payments…">
+      <Form form={form} layout="vertical" onValuesChange={handleValuesChange} style={state === 'error' ? { display: 'none' } : undefined}>
         {/* ── Summary Bar: only money actually received counts as collected ───── */}
         <div style={{
           background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8,
@@ -374,9 +412,9 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
                 </div>
               )}
               {fields.map(({ key, name }) => (
-                <Row key={key} gutter={10} align="middle" style={{ marginBottom: 8 }}>
+                <Row key={key} gutter={10} align="top" style={{ marginBottom: 8 }}>
                   <Col span={10}>
-                    <Form.Item name={[name, 'amount']} noStyle rules={amountRules}>
+                    <Form.Item name={[name, 'amount']} style={{ marginBottom: 0 }} rules={amountRules}>
                       <InputNumber style={{ width: '100%' }} min={0} formatter={fmt} parser={parse} placeholder={`Amount received (${symbol})`} />
                     </Form.Item>
                   </Col>
@@ -455,6 +493,7 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
           </Col>
         </Row>
       </Form>
+      </Spin>
     </Modal>
   );
 };

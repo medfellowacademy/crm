@@ -388,7 +388,8 @@ const PaymentsPage = () => {
       .catch(() => {}) // a prior failure shouldn't block the rest of the queue
       .then(() => uploadAPI.uploadLeadDocument(leadId, file, docType))
       .then(() => {
-        queryClient.invalidateQueries({ queryKey: ['enrolled-leads'] });
+        refreshAll();
+        message.success(`${file.name} uploaded`);
       })
       .catch(() => {
         message.error(`Failed to upload ${file.name}`);
@@ -397,7 +398,6 @@ const PaymentsPage = () => {
         uploadCountRef.current[key] -= 1;
         if (uploadCountRef.current[key] <= 0) {
           setUploading(null);
-          message.success(docType === 'receipt' ? 'Receipt uploaded' : 'Document(s) uploaded');
         }
       });
 

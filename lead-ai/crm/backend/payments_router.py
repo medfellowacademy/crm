@@ -214,6 +214,8 @@ class PayEmi(BaseModel):
         description="When a part-payment's balance is expected; defaults to the original due date")
     method: Optional[str] = Field(None, max_length=40)
     note: Optional[str] = Field(None, max_length=500)
+    expected_amount: Optional[float] = Field(None, description="Scheduled amount shown to the user")
+    expected_due: Optional[str] = Field(None, max_length=40)
 
 
 @router.post("/{lead_id}/emis/{emi_index}/pay", dependencies=[_EDIT])
@@ -224,6 +226,15 @@ def mark_emi_paid(lead_id: str, emi_index: int, body: PayEmi, current_user: dict
     who = rbac.user_identity(current_user) or current_user.get("email")
     try:
         emis = pa.emis_of(lead)
+        if pa.already_recorded(emis, emi_index, body.paid_on, who, body.amount or body.expected_amount):
+            _clear()
+            return {"ok": True, "emi_details": emis, "partial": False, "remaining": 0.0, "remaining_due_date": None}
+        if body.expected_amount is not None and 0 <= emi_index < len(emis):
+            row = emis[emi_index]
+            if (abs(pa._num(row.get("amount")) - body.expected_amount) > 0.01
+                    or (body.expected_due and pa._day(row.get("date")) != pa._day(body.expected_due))):
+                raise HTTPException(status_code=409, detail="Not saved: this student's instalments have changed. "
+                                                            "The list is refreshed, please record it again.")
         updated = pa.mark_emi_paid(emis, emi_index, body.paid_on, body.method, who, body.amount, body.remaining_due_date)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -235,6 +246,12 @@ def mark_emi_paid(lead_id: str, emi_index: int, body: PayEmi, current_user: dict
     label = pa.instalment_label(updated, emi_index)
     try:
         supabase_data.client.table("leads").update({"emi_details": updated}).eq("lead_id", lead_id).execute()
+    except Exception as e:
+        logger.error(f"mark_emi_paid error: {e}")
+        raise HTTPException(status_code=500, detail="Could not record the payment. Please try again.")
+    _clear()
+    # The payment is saved. A failure in the log below must not be reported as "not saved".
+    try:
         supabase_data.client.table("payment_events").insert({
             "lead_id": lead_id, "lead_db_id": lead.get("id"), "kind": kind, "emi_index": emi_index,
             "amount": amount, "method": body.method, "paid_on": body.paid_on, "note": body.note, "recorded_by": who,
@@ -248,9 +265,7 @@ def mark_emi_paid(lead_id: str, emi_index: int, body: PayEmi, current_user: dict
             "created_by": who,
         }).execute()
     except Exception as e:
-        logger.error(f"mark_emi_paid error: {e}")
-        raise HTTPException(status_code=500, detail="Failed to record the payment")
-    _clear()
+        logger.error(f"mark_emi_paid: payment saved for {lead_id}, but its log entry failed: {e}")
     return {"ok": True, "emi_details": updated, "partial": split, "remaining": rest, "remaining_due_date": rest_date}
 
 

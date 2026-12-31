@@ -158,6 +158,7 @@ class LeadUpdate(BaseModel):
     registration_fees: Optional[float] = None
     registration_payments: Optional[list] = None  # [{amount, date}] - some doctors pay advance in installments
     emi_details: Optional[list] = None          # [{amount, date, status}]
+    payments_seen: Optional[dict] = None        # payments the form was filled from; not stored, see update_lead
     payment_receipt_url: Optional[str] = None
     documents: Optional[list] = None            # [{name, url, type, uploaded_at}]
     enrolled_at: Optional[datetime] = None      # exact date the sale/enrollment closed

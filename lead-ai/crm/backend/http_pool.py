@@ -21,6 +21,25 @@ KEEPALIVE_CONNECTIONS = 60
 KEEPALIVE_SECONDS = 30.0
 
 
+def retrying(base):
+    """`base` client that repeats a request once when the connection itself broke. A pooled connection
+    the server closed while idle fails its next request, which looked like "didn't save, try again".
+    Inserts (POST) are repeated only if the connection was never made, so nothing is added twice."""
+    class Retrying(base):
+        def send(self, request, **kw):
+            try:
+                return super().send(request, **kw)
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                first = e
+            except (httpx.NetworkError, httpx.RemoteProtocolError) as e:
+                if request.method == "POST":
+                    raise
+                first = e
+            logger.warning(f"database connection broke on {request.method} {request.url.path} ({first!r}); trying once more")
+            return super().send(request, **kw)
+    return Retrying
+
+
 def limits() -> httpx.Limits:
     return httpx.Limits(max_connections=MAX_CONNECTIONS, max_keepalive_connections=KEEPALIVE_CONNECTIONS,
                         keepalive_expiry=KEEPALIVE_SECONDS)
@@ -35,7 +54,7 @@ def install() -> bool:
         from postgrest.utils import SyncClient as PgClient
 
         def pg_session(self, base_url, headers, timeout, verify=True, proxy=None):
-            return PgClient(base_url=base_url, headers=headers, timeout=timeout, verify=verify, proxy=proxy,
+            return retrying(PgClient)(base_url=base_url, headers=headers, timeout=timeout, verify=verify, proxy=proxy,
                             follow_redirects=True, http2=False, limits=limits())
 
         SyncPostgrestClient.create_session = pg_session

@@ -44,3 +44,39 @@ def test_pool_is_shared_safely_across_threads():
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert errors == []
+
+
+class _Flaky:
+    """Stands in for the httpx client: fails the first `fails` sends."""
+    def __init__(self, error, fails=1): self.error, self.fails, self.sent = error, fails, 0
+
+    def send(self, request, **kw):
+        self.sent += 1
+        if self.sent <= self.fails:
+            raise self.error
+        return "ok"
+
+
+def _send(method, error, fails=1):
+    import httpx
+    c = http_pool.retrying(_Flaky)(error, fails)
+    try:
+        return c.send(httpx.Request(method, "https://x.in/leads")), c.sent
+    except httpx.HTTPError:
+        return "failed", c.sent
+
+
+def test_a_dropped_connection_is_retried_once_but_an_insert_is_never_sent_twice():
+    import httpx
+    gone = httpx.RemoteProtocolError("Server disconnected without sending a response.")
+    assert _send("PATCH", gone) == ("ok", 2) and _send("GET", httpx.ReadError("reset")) == ("ok", 2)
+    assert _send("PATCH", gone, fails=5) == ("failed", 2)
+    assert _send("POST", gone) == ("failed", 1)
+    assert _send("POST", httpx.ConnectError("refused")) == ("ok", 2)      # never reached the database
+    assert _send("PATCH", httpx.ReadTimeout("slow")) == ("failed", 1)
+
+
+def test_the_database_session_retries():
+    http_pool.install()
+    from supabase import create_client
+    assert type(create_client("https://example.supabase.co", KEY).postgrest.session).__name__ == "Retrying"

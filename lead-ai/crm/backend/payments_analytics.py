@@ -285,6 +285,24 @@ def data_quality(leads: list, today: Optional[date] = None) -> dict:
     }
 
 
+def payments_changed(current: dict, seen: dict, new: dict) -> bool:
+    """True when the stored payments differ from the ones the form was filled from. Payments that
+    already equal what is being saved are fine: that is the same save arriving a second time."""
+    fields = [f for f in ("registration_payments", "emi_details") if f in new and f in seen]
+
+    def same(a, b):
+        return (_parse(a, []) or []) == (_parse(b, []) or [])
+    return (not all(same(current.get(f), seen[f]) for f in fields)
+            and not all(same(current.get(f), new[f]) for f in fields))
+
+
+def already_recorded(emis: list, index: int, paid_on: str, by: Optional[str], amount: Optional[float]) -> bool:
+    """The same person recorded this same payment before (a repeated click, or a retry after the reply got lost)."""
+    row = emis[index] if 0 <= index < len(emis) else {}
+    return (row.get("status") == "paid" and row.get("paid_recorded_by") == by and _day(row.get("paid_date")) == _day(paid_on)
+            and amount is not None and abs(paid_amount(row) - amount) < 0.01)
+
+
 def mark_emi_paid(emis: list, index: int, paid_on: str, method: Optional[str], by: Optional[str],
                   amount: Optional[float] = None, remaining_due: Optional[str] = None) -> list:
     """New instalment list with `index` marked paid.

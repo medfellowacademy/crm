@@ -757,7 +757,7 @@ const LeadsPageEnhanced = () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       queryClient.invalidateQueries({ queryKey: ['lead', leadId] });
     },
-    onError: (e) => message.error(`Failed: ${e.message}`),
+    onError: (e) => message.error(typeof e?.response?.data?.detail === 'string' ? e.response.data.detail : `Failed: ${e.message}`),
   });
 
   // Debounced inline update — prevents rapid-fire API calls when user
@@ -2183,8 +2183,9 @@ const LeadsPageEnhanced = () => {
             // If enrolling — show payment details modal first
             if (leadData.status === 'Enrolled') {
               setPendingFormData({ leadData, isNew, leadId: v.lead_id });
-              // Use a synthetic "lead" shape so EnrollmentModal can show the name
-              setEnrollmentLead({ full_name: leadData.full_name, _fromForm: true });
+              // The lead_id makes the form load the payments already recorded; without it an enrolled
+              // student's plan opened blank and saving replaced it
+              setEnrollmentLead({ full_name: leadData.full_name, lead_id: isNew ? undefined : v.lead_id, _fromForm: true });
               return;
             }
 

@@ -32,6 +32,9 @@ export default function PayEmiModal({ target, onClose, onDone }) {
       amount: Number(v.amount) !== scheduled ? Number(v.amount) : undefined,
       remaining_due_date: Number(v.amount) < scheduled - 0.005 && v.remaining_due ? v.remaining_due.format('YYYY-MM-DD') : undefined,
       method: v.method || undefined,
+      // what was on screen, so the money can't land on a different instalment if the plan changed
+      expected_amount: scheduled,
+      expected_due: target.dueDate || undefined,
       note: v.note || undefined,
     }),
     onSuccess: (res) => {
@@ -40,7 +43,10 @@ export default function PayEmiModal({ target, onClose, onDone }) {
       onDone?.();
       onClose();
     },
-    onError: (e) => message.error(e?.response?.data?.detail || 'Could not record the payment'),
+    onError: (e) => {
+      message.error(e?.response?.data?.detail || 'Could not record the payment. Please try again.');
+      if (e?.response?.status === 409) { onDone?.(); onClose(); }
+    },
   });
 
   return (
@@ -49,7 +55,7 @@ export default function PayEmiModal({ target, onClose, onDone }) {
       title={target ? `Mark ${label} paid — ${target.name}` : ''}
       okText={rest ? 'Record part-payment' : 'Record payment'}
       confirmLoading={pay.isPending}
-      onOk={() => form.validateFields().then((v) => pay.mutate(v))}
+      onOk={() => form.validateFields().then((v) => pay.mutate(v)).catch(() => {})}
       onCancel={onClose}
       destroyOnClose
     >

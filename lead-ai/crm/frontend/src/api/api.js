@@ -90,6 +90,8 @@ export const leadsAPI = {
   // Cards, tab counts and filter-list counts over every lead the current filters leave
   getSummary: (params) => api.get('/api/leads/summary', { params }),
   getById: (leadId) => api.get(`/api/leads/${leadId}`),
+  // Straight from the database, for forms that save the whole payment plan back
+  getFresh: (leadId) => api.get(`/api/leads/${leadId}`, { params: { fresh: true } }),
   create: (data) => api.post('/api/leads', data),
   bulkCreate: (leads) => api.post('/api/leads/bulk-create', leads),
   update: (leadId, data) => api.put(`/api/leads/${leadId}`, data),

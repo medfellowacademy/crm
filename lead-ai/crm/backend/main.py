@@ -2797,8 +2797,8 @@ _cache_mod.on_lead_cache_cleared(lead_summary.clear_cache)
 
 
 @app.get("/api/leads/{lead_id}")
-def get_lead(lead_id: str, request: Request):
-    """Get single lead by ID - Supabase only"""
+def get_lead(lead_id: str, request: Request, fresh: bool = False):
+    """Get single lead by ID - Supabase only. `fresh` skips the cache."""
 
     _scope_names = _request_lead_scope(request)   # None => unrestricted
 
@@ -2810,7 +2810,7 @@ def get_lead(lead_id: str, request: Request):
     try:
         # ── 30-second in-memory cache for single lead fetches ──────────────
         _single_key = f"lead:{lead_id}"
-        cached = LEAD_CACHE.get(_single_key)
+        cached = None if fresh else LEAD_CACHE.get(_single_key)
         if cached is not None:
             if _blocked(cached.get("assigned_to")):
                 raise HTTPException(status_code=403, detail="Access denied: this lead is outside your team")
@@ -2858,6 +2858,14 @@ def update_lead(lead_id: str, lead_update: LeadUpdate, request: Request, backgro
             raise HTTPException(status_code=403, detail="Access denied: this lead is outside your team")
 
         update_data = lead_update.dict(exclude_unset=True)
+
+        # The payment form saves the whole plan. If someone recorded a payment after it was
+        # opened, saving would silently erase that payment, so refuse instead.
+        payments_seen = update_data.pop('payments_seen', None)
+        import payments_analytics as _pa_seen
+        if payments_seen is not None and _pa_seen.payments_changed(existing, payments_seen, update_data):
+            raise HTTPException(status_code=409, detail="Not saved: this student's payments were changed after you opened "
+                                                        "the form. Close it and open it again to see the latest.")
 
         # Reassignment: a scoped caller can only move a lead to someone inside
         # their own scope (a Counselor effectively can't reassign at all).
