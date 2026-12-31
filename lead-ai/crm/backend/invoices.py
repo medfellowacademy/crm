@@ -22,9 +22,9 @@ from typing import List, Optional
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "invoice_template.pdf")
 
-CURRENCIES = ["INR", "USD", "SAR", "AED", "QAR", "OMR", "KWD", "BHD", "GBP", "EUR", "CAD", "AUD", "SGD", "MYR", "NPR", "BDT", "LKR"]
+CURRENCIES = ["INR", "USD", "ZAR", "SAR", "AED", "QAR", "OMR", "KWD", "BHD", "GBP", "EUR", "CAD", "AUD", "SGD", "MYR", "NPR", "BDT", "LKR"]
 COUNTRY_CURRENCY = {
-    "india": "INR", "saudi arabia": "SAR", "ksa": "SAR", "united arab emirates": "AED", "uae": "AED", "qatar": "QAR",
+    "india": "INR", "south africa": "ZAR", "rsa": "ZAR", "saudi arabia": "SAR", "ksa": "SAR", "united arab emirates": "AED", "uae": "AED", "qatar": "QAR",
     "oman": "OMR", "kuwait": "KWD", "bahrain": "BHD", "united kingdom": "GBP", "uk": "GBP", "canada": "CAD",
     "australia": "AUD", "singapore": "SGD", "malaysia": "MYR", "nepal": "NPR", "bangladesh": "BDT", "sri lanka": "LKR",
     "germany": "EUR", "france": "EUR", "ireland": "EUR", "italy": "EUR", "spain": "EUR", "netherlands": "EUR",

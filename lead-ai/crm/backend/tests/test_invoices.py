@@ -25,6 +25,7 @@ def test_wording_matches_the_academys_invoices():
         assert iv.doctor_name(typed) == "Dr. Mahasin Osman"
     assert iv.money(1630, "SAR") == "1,630 SAR" and iv.money(117406, "INR") == "1,17,406 INR"
     assert iv.money(99.5, "USD") == "99.50 USD" and iv.money(500, "INR") == "500 INR" and iv.money(1234567, "INR") == "12,34,567 INR"
+    assert "ZAR" in iv.CURRENCIES and iv.default_currency("South Africa") == "ZAR" and iv.money(18500, "ZAR") == "18,500 ZAR"
     assert iv.default_currency("Saudi Arabia") == "SAR" and iv.default_currency("UAE") == "AED" and iv.default_currency(None) == "INR"
 
 
