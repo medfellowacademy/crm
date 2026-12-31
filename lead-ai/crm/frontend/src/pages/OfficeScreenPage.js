@@ -16,14 +16,14 @@ import ContestAnnouncement from '../components/targets/contest/ContestAnnounceme
 import { gains, mergeGains, newLeader, podium, totals } from '../components/targets/contest/contest';
 import CroreCelebration from '../components/targets/crore/CroreCelebration';
 import TeamFilm from '../components/targets/crore/TeamFilm';
-import { croreDue, croreKey, FACE, filmDue, readDone, readFilm, saveDone, saveFilm } from '../components/targets/crore/crore';
+import { addSales, croreRounds, FACE } from '../components/targets/crore/crore';
 import {
   LEMON, CHARCOAL, LAVENDER, INK, MUTED, DISPLAY_FONT, BODY_FONT, FS, loadBrandFonts,
 } from '../components/targets/salesTheme';
 
 const POLL_MS = 15000;
 const CELEBRATE_MS = 14000;
-const FILM_TIMES = 3;                      // the team film plays this many times in a row
+const FILM_LINK_MS = 3600000;              // the server's links last two hours
 const FIRST_CONTEST_MS = 60000;            // the first contest announcement after the TV is opened
 // Drop a file at frontend/public/celebration.mp4 and it plays behind every celebration.
 const CELEBRATION_VIDEO = '/celebration.mp4';
@@ -53,7 +53,7 @@ export default function OfficeScreenPage() {
   const [celebration, setCelebration] = useState(null);
   const [contest, setContest] = useState(null);            // the contest announcement on screen, if any
   const [crore, setCrore] = useState(null);                // the crore milestone on screen, if any
-  const [film, setFilm] = useState(false);                 // the team film is on screen
+  const [film, setFilm] = useState(0);                     // the team film is on screen (which turn)
   const [burst, setBurst] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [videoOk, setVideoOk] = useState(true);
@@ -69,10 +69,8 @@ export default function OfficeScreenPage() {
   const leaderWas = useRef(null);
   const totalsWas = useRef(null);                           // {month, by}: everyone's revenue at the previous poll
   const turns = useRef(0);
+  const filmLink = useRef(null);                            // {url, at}
   const timers = useRef([]);
-  const croreDone = useRef(readDone());                     // the last crore this TV celebrated with sound
-
-  const filmDone = useRef(readFilm());                      // the month whose film this TV has played
 
   const photo = useCallback((p) => (p && p.user_id && p.avatar_v ? displayAPI.avatarUrl(token, p.user_id, p.avatar_v) : null), [token]);
 
@@ -80,17 +78,19 @@ export default function OfficeScreenPage() {
     const sale = queue.current.shift();
     setContest(null);
     setCrore(null);
-    setFilm(false);
+    setFilm(0);
     if (!sale) { showing.current = null; setCelebration(null); return; }
     showing.current = sale;
     if (sale.crore) {                                       // also moves on by itself, after the applause
       setCelebration(null);
-      setCrore(sale.crore);
+      turns.current += 1;
+      setCrore({ ...sale.crore, turn: turns.current });
       return;
     }
     if (sale.film) {                                        // moves on by itself when it ends, or cannot be played
       setCelebration(null);
-      setFilm(true);
+      turns.current += 1;
+      setFilm(turns.current);
       return;
     }
     if (sale.contest) {                                     // moves on by itself when the voice has finished
@@ -111,29 +111,21 @@ export default function OfficeScreenPage() {
     if (!s?.contest?.on) return;
     // Quiet hours only stop the announcement that repeats by itself; news from a sale always plays.
     if (!leader && !added.length && inQuietHours(s.quiet, dayjs().hour())) return;
-    const waiting = queue.current.find((q) => q.contest);
-    if (waiting) {                                          // one is already waiting: add this news to it
-      waiting.leader = leader || waiting.leader;
-      waiting.added = mergeGains(waiting.added, added);
+    const waiting = queue.current.filter((q) => q.contest);
+    if (waiting.length) {                                   // already waiting, once or in every round: add this news
+      waiting.forEach((q) => { q.leader = leader || q.leader; q.added = mergeGains(q.added, added); });
       return;
     }
     queue.current.push({ contest: true, leader, added });
     if (!showing.current) next();
   }, [next]);
 
-  // Remembered only when it was heard: a TV whose sound is off shows it again at the next enrollment.
-  const croreFinished = useCallback(() => {
-    const c = showing.current?.crore;
-    if (c && audio.current) { croreDone.current = croreKey(c); saveDone(croreDone.current); }
-    next();
-  }, [next]);
-
-  const getFilm = useCallback(() => displayAPI.film(token).then((r) => r.data.url), [token]);
-  const filmFinished = useCallback((played) => {
-    const month = showing.current?.film;
-    if (month && played) { filmDone.current = month; saveFilm(month); }
-    next();
-  }, [next]);
+  // One link for all the rounds, so the browser downloads the film once. A failed try asks for a new one.
+  const getFilm = useCallback((fresh) => {
+    const had = filmLink.current;
+    if (had && !fresh && Date.now() - had.at < FILM_LINK_MS) return Promise.resolve(had.url);
+    return displayAPI.film(token).then((r) => { filmLink.current = { url: r.data.url, at: Date.now() }; return r.data.url; });
+  }, [token]);
 
   const load = useCallback(async () => {
     try {
@@ -153,13 +145,16 @@ export default function OfficeScreenPage() {
         if (fresh.length) {
           const banner = milestoneFor(before, d.company);
           if (banner) fresh[fresh.length - 1] = { ...fresh[fresh.length - 1], milestone: banner };   // newest sale carries it
-          queue.current.push(...fresh);
-          // The crore milestone follows the next sale, at any hour.
-          const waiting = [showing.current, ...queue.current].some((q) => q?.crore);
-          if (!waiting && croreDue(d.crore, croreDone.current)) queue.current.push({ crore: d.crore });
-          // Then the team film, once. It is all voice and music, so a TV without sound leaves it for later.
-          const filmWaiting = [showing.current, ...queue.current].some((q) => q?.film);
-          if (!filmWaiting && audio.current && filmDue(d.crore, filmDone.current)) queue.current.push({ film: d.crore.month });
+          queue.current = addSales(queue.current, fresh);
+          // In a crore month the milestone rounds follow every sale, at any hour. Sales made during them share them.
+          // The film is all voice and music, so a TV without sound leaves it out.
+          const playing = [showing.current, ...queue.current].some((q) => q?.crore || q?.film);
+          if (d.crore && !playing) {
+            const news = queue.current.find((q) => q.contest);          // said in the rounds instead
+            queue.current = queue.current.filter((q) => !q.contest);
+            queue.current.push(...croreRounds(d.crore, { film: d.crore.film && !!audio.current, contest: !!d.settings?.contest?.on }));
+            if (news) announce(news.leader, news.added);
+          }
           if (!showing.current) next();
         }
       }
@@ -380,11 +375,11 @@ export default function OfficeScreenPage() {
         />
       )}
 
-      {film && <TeamFilm getUrl={getFilm} times={FILM_TIMES} onDone={filmFinished} />}
+      {film > 0 && <TeamFilm key={film} getUrl={getFilm} onDone={next} />}
 
       {crore && (
         <CroreCelebration
-          crore={crore} ctx={soundOn ? audio.current : null} onDone={croreFinished}
+          key={crore.turn} crore={crore} ctx={soundOn ? audio.current : null} onDone={next}
           loadNames={(codes) => displayAPI.voice(token, codes).then((r) => r.data)}
           photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={90} style={FACE} />}
         />

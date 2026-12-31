@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import TeamFilm from './TeamFilm';
-import { croreDue, croreKey, croreScript, filmDue, showCrore } from './crore';
+import { addSales, croreRounds, croreScript, showCrore } from './crore';
 import { playLines } from '../contest/contestSound';
 import { generalPhrases } from '../contest/voice';
 
@@ -12,13 +12,18 @@ const crore = {
   people: [{ name: 'A' }, { name: 'B' }],
 };
 
-test('due once per crore: a new month or a higher crore, never the same or an older one', () => {
-  expect(croreDue(null, '')).toBe(false);
-  expect(croreDue(crore, '')).toBe(true);
-  expect(croreDue(crore, croreKey(crore))).toBe(false);
-  expect(croreDue({ ...crore, level: 2 }, '2026-12:1')).toBe(true);
-  expect(croreDue(crore, '2026-12:2')).toBe(false);
-  expect(croreDue({ ...crore, month: '2027-01' }, '2026-12:2')).toBe(true);
+test('speech, film and contest, three rounds', () => {
+  const kinds = (o) => croreRounds(crore, o).map((q) => (q.crore ? 'speech' : q.film ? 'film' : 'contest')).join(' ');
+  expect(kinds({ film: true, contest: true })).toBe('speech film contest speech film contest speech film contest');
+  expect(kinds({ film: false, contest: false })).toBe('speech speech speech');
+  const [a, , , , , b] = croreRounds(crore, { film: true, contest: true });
+  expect(a.crore).toBe(crore);
+  expect(b).toEqual({ contest: true, leader: null, added: [] });
+});
+
+test('a sale made during the rounds is announced next, in the order the sales came', () => {
+  const rest = [{ film: '2026-12' }, { contest: true }, { crore }];
+  expect(addSales([{ id: 1 }, ...rest], [{ id: 2 }, { id: 3 }])).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }, ...rest]);
 });
 
 test('amounts never round up to a crore that was not reached', () => {
@@ -56,22 +61,15 @@ test('without sound it still runs through to the end, keeping each line’s own 
   jest.useRealTimers();
 });
 
-test('the film is due once a month, and only when there is one', () => {
-  expect(filmDue(null, '')).toBe(false);
-  expect(filmDue(crore, '')).toBe(false);
-  expect(filmDue({ ...crore, film: true }, '')).toBe(true);
-  expect(filmDue({ ...crore, film: true, level: 2 }, '2026-12')).toBe(false);
-});
-
 describe('team film', () => {
   beforeAll(() => { global.IS_REACT_ACT_ENVIRONMENT = true; });
   const fire = (el, name) => act(() => { el.dispatchEvent(new Event(name)); });
-  const show = async (getUrl, play = () => Promise.resolve(), times) => {
+  const show = async (getUrl, play = () => Promise.resolve()) => {
     window.HTMLMediaElement.prototype.play = jest.fn(play);
     const onDone = jest.fn();
     const box = document.createElement('div');
-    await act(async () => { createRoot(box).render(<TeamFilm getUrl={getUrl} times={times} onDone={onDone} />); });
-    return { onDone, video: box.querySelector('video') };
+    await act(async () => { createRoot(box).render(<TeamFilm getUrl={getUrl} onDone={onDone} />); });
+    return { onDone, box, video: box.querySelector('video') };
   };
   const link = () => Promise.resolve('https://x/film.mp4');
 
@@ -83,30 +81,48 @@ describe('team film', () => {
     expect(onDone.mock.calls).toEqual([[true]]);
   });
 
-  test('three times in a row', async () => {
-    const { onDone, video } = await show(link, undefined, 3);
-    fire(video, 'ended');
-    fire(video, 'ended');
-    expect(onDone).not.toHaveBeenCalled();
-    expect(video.play).toHaveBeenCalledTimes(3);
-    fire(video, 'ended');
-    expect(onDone.mock.calls).toEqual([[true]]);
-  });
-
-  test('no link, or a browser that refuses to play: the TV moves on and the film stays due', async () => {
-    expect((await show(() => Promise.reject(new Error('404')))).onDone.mock.calls).toEqual([[false]]);
-    expect((await show(link, () => Promise.reject(new Error('blocked')))).onDone.mock.calls).toEqual([[false]]);
-  });
-
-  test('a film that never starts, or freezes, does not hold the TV', async () => {
+  test('a failed try goes on from where it stopped, with a fresh link', async () => {
     jest.useFakeTimers();
-    const { onDone, video } = await show(link);
-    act(() => { jest.advanceTimersByTime(20000); });
-    fire(video, 'playing');
-    act(() => { jest.advanceTimersByTime(120000); });
+    const getUrl = jest.fn(link);
+    const { onDone, video, box } = await show(getUrl);
+    video.currentTime = 40;
+    fire(video, 'error');
+    await act(async () => { jest.advanceTimersByTime(2100); });
+    const second = box.querySelector('video');
+    expect(second).not.toBe(video);
+    expect(second.currentTime).toBe(40);
+    expect(getUrl.mock.calls).toEqual([[false], [true]]);
     expect(onDone).not.toHaveBeenCalled();
-    act(() => { jest.advanceTimersByTime(60000); });
-    expect(onDone.mock.calls).toEqual([[false]]);
+    fire(second, 'ended');
+    expect(onDone.mock.calls).toEqual([[true]]);
+    jest.useRealTimers();
+  });
+
+  test('no link, a browser that refuses, or a film that never starts: after three tries the TV moves on', async () => {
+    jest.useFakeTimers();
+    const wait = async (ms, times) => { for (let i = 0; i < times; i += 1) await act(async () => { jest.advanceTimersByTime(ms); }); };
+    const noLink = await show(() => Promise.reject(new Error('404')));
+    await wait(2100, 1);
+    expect(noLink.onDone).not.toHaveBeenCalled();
+    await wait(2100, 1);
+    expect(noLink.onDone.mock.calls).toEqual([[false]]);
+    const refused = await show(link, () => Promise.reject(new Error('blocked')));
+    await wait(2100, 2);
+    expect(refused.onDone.mock.calls).toEqual([[false]]);
+    const stuck = await show(link);
+    await wait(1000, 100);
+    expect(stuck.onDone.mock.calls).toEqual([[false]]);
+    jest.useRealTimers();
+  });
+
+  test('a film that plays is not cut off', async () => {
+    jest.useFakeTimers();
+    const { onDone, video, box } = await show(link);
+    await act(async () => { jest.advanceTimersByTime(20000); });
+    fire(video, 'playing');
+    await act(async () => { jest.advanceTimersByTime(120000); });
+    expect(box.querySelector('video')).toBe(video);
+    expect(onDone).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
 });
