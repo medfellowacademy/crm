@@ -262,7 +262,7 @@ def mark_emi_paid(lead_id: str, emi_index: int, body: PayEmi, current_user: dict
                             + (f" by {rest_date}" if rest_date else "")
                             if split else f"{label} marked paid: ₹{amount:,.0f}")
                            + f" on {body.paid_on}" + (f" via {body.method}" if body.method else ""),
-            "created_by": who,
+            "created_by": who, "created_at": datetime.now(timezone.utc).isoformat(),  # the column has no default
         }).execute()
     except Exception as e:
         logger.error(f"mark_emi_paid: payment saved for {lead_id}, but its log entry failed: {e}")
@@ -323,6 +323,7 @@ def _activity(lead: dict, description: str, who: str) -> None:
     try:
         supabase_data.client.table("activities").insert({
             "lead_id": lead.get("id"), "activity_type": "field_update", "description": description, "created_by": who,
+            "created_at": datetime.now(timezone.utc).isoformat(),  # the column has no default
         }).execute()
     except Exception as e:  # the audit trail must not undo the change
         logger.error(f"drop/restore activity failed: {e}")

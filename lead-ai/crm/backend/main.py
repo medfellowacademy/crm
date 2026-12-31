@@ -3938,8 +3938,22 @@ def get_notifications(current_user: dict = Depends(get_current_user)):
 
 _AUDIT_ACTION_TO_TYPES = {
     "create": ["lead_created"],
-    "update": ["field_update", "reassignment"],
+    "update": ["field_update", "reassignment", "payment", "repeat_submission", "whatsapp", "security"],
 }
+
+
+def _ist_day_start_utc(day: str, plus_days: int = 0) -> str:
+    """Start of an Indian calendar day (YYYY-MM-DD) in UTC, the way activities.created_at is stored."""
+    start = datetime.strptime(day[:10], "%Y-%m-%d") + timedelta(days=plus_days)
+    return (start - timedelta(hours=5, minutes=30)).isoformat()
+
+
+def _as_utc(ts: Optional[str]) -> Optional[str]:
+    """activities.created_at has no zone; say it is UTC so browsers show the right local time."""
+    if not ts or ts.endswith("Z") or re.search(r"[+-]\d{2}:?\d{2}$", ts[10:]):
+        return ts
+    return ts + "Z"
+
 _AUDIT_TYPE_TO_ACTION = {
     "lead_created": "create",
     "field_update": "update",
@@ -3969,27 +3983,29 @@ def get_audit_logs(
     try:
         if entityType and entityType != "lead":
             return {"logs": [], "total": 0, "page": page, "limit": limit, "pages": 0}
+        if action and action not in _AUDIT_ACTION_TO_TYPES:  # e.g. "login": not recorded, so nothing matches
+            return {"logs": [], "total": 0, "page": page, "limit": limit, "pages": 0}
 
         offset = (page - 1) * limit
 
         def build_query(q):
             if user:
                 q = q.ilike('created_by', f'%{user}%')
-            if action and action in _AUDIT_ACTION_TO_TYPES:
+            if action:
                 q = q.in_('activity_type', _AUDIT_ACTION_TO_TYPES[action])
             if search:
                 safe_search = re.sub(r"[%_\(\),\"]", "", search).strip()[:100]
                 if safe_search:
                     q = q.or_(f"description.ilike.%{safe_search}%,created_by.ilike.%{safe_search}%")
             if date_from:
-                q = q.gte('created_at', date_from)
-            if date_to:
-                q = q.lte('created_at', date_to)
+                q = q.gte('created_at', _ist_day_start_utc(date_from))
+            if date_to:  # the whole of that day counts
+                q = q.lt('created_at', _ist_day_start_utc(date_to, 1))
             return q
 
         response = build_query(
             supabase_data.client.table('activities').select('*')
-        ).order('created_at', desc=True).range(offset, offset + limit - 1).execute()
+        ).order('created_at.desc.nullslast').range(offset, offset + limit - 1).execute()
         activities = response.data if response.data else []
 
         count_response = build_query(
@@ -4008,8 +4024,8 @@ def get_audit_logs(
                 "description": a.get('description'),
                 "created_by": a.get('created_by'),
                 "performedBy": a.get('created_by'),
-                "created_at": a.get('created_at'),
-                "createdAt": a.get('created_at'),
+                "created_at": _as_utc(a.get('created_at')),
+                "createdAt": _as_utc(a.get('created_at')),
             }
             for a in activities
         ]

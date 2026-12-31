@@ -77,6 +77,7 @@ const AuditLogs = () => {
   };
 
   const formatTimestamp = (timestamp) => {
+    if (!timestamp) return 'Time not recorded';
     const date = new Date(timestamp);
     return date.toLocaleString('en-GB', {
       month: '2-digit',
@@ -91,13 +92,13 @@ const AuditLogs = () => {
     const csvContent = [
       ['Timestamp', 'User', 'Action', 'Entity Type', 'Entity ID', 'IP Address', 'Changes'].join(','),
       ...logs.map(log => [
-        formatTimestamp(log.createdAt),
+        `"${formatTimestamp(log.createdAt)}"`,
         log.performedBy,
         log.action,
         log.entityType,
         log.entityId,
         log.ipAddress || 'N/A',
-        JSON.stringify(log.after || {}).replace(/,/g, ';'),
+        `"${(log.description || '').replace(/"/g, '""')}"`,
       ].join(',')),
     ].join('\n');
 
@@ -406,7 +407,7 @@ const AuditLogs = () => {
                               </div>
                             </details>
                           ) : (
-                            <span style={{ color: 'var(--text-tertiary)' }}>—</span>
+                            <span style={{ color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{log.description || '—'}</span>
                           )}
                         </td>
                       </motion.tr>

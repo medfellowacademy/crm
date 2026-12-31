@@ -151,6 +151,7 @@ def test_mark_paid_updates_schedule_ledger_and_activity_and_blocks_double_pay(cl
     ev = client.tables["payment_events"][0]
     assert ev["lead_id"] == "L1" and ev["amount"] == 5000 and ev["method"] == "UPI" and ev["recorded_by"]
     assert "EMI 1 marked paid" in client.tables["activities"][0]["description"]
+    assert client.tables["activities"][0]["created_at"]
 
     again = client.post("/api/payments/L1/emis/0/pay", json={"paid_on": "2026-10-20"})
     assert again.status_code == 400 and "already" in again.json()["detail"]
@@ -269,6 +270,7 @@ def test_drop_sets_status_cancels_pending_emis_records_it_and_logs_it(client):
     assert rec["reason"] == "Financial reasons" and rec["refund_amount"] == 1000 and rec["collected_at_drop"] == 25000
     assert rec["cancelled_emis"] == 1 and rec["recorded_by"]
     assert "Enrolled → Dropped" in client.tables["activities"][0]["description"]
+    assert client.tables["activities"][0]["created_at"]
 
 
 def test_dropped_student_disappears_from_the_enrolled_and_overdue_views(client):
