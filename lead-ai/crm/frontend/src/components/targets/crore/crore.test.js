@@ -66,11 +66,11 @@ test('the film is due once a month, and only when there is one', () => {
 describe('team film', () => {
   beforeAll(() => { global.IS_REACT_ACT_ENVIRONMENT = true; });
   const fire = (el, name) => act(() => { el.dispatchEvent(new Event(name)); });
-  const show = async (getUrl, play = () => Promise.resolve()) => {
+  const show = async (getUrl, play = () => Promise.resolve(), times) => {
     window.HTMLMediaElement.prototype.play = jest.fn(play);
     const onDone = jest.fn();
     const box = document.createElement('div');
-    await act(async () => { createRoot(box).render(<TeamFilm getUrl={getUrl} onDone={onDone} />); });
+    await act(async () => { createRoot(box).render(<TeamFilm getUrl={getUrl} times={times} onDone={onDone} />); });
     return { onDone, video: box.querySelector('video') };
   };
   const link = () => Promise.resolve('https://x/film.mp4');
@@ -80,6 +80,16 @@ describe('team film', () => {
     expect(video.getAttribute('src')).toBe('https://x/film.mp4');
     fire(video, 'ended');
     fire(video, 'error');
+    expect(onDone.mock.calls).toEqual([[true]]);
+  });
+
+  test('three times in a row', async () => {
+    const { onDone, video } = await show(link, undefined, 3);
+    fire(video, 'ended');
+    fire(video, 'ended');
+    expect(onDone).not.toHaveBeenCalled();
+    expect(video.play).toHaveBeenCalledTimes(3);
+    fire(video, 'ended');
     expect(onDone.mock.calls).toEqual([[true]]);
   });
 

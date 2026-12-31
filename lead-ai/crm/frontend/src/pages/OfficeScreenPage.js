@@ -23,6 +23,7 @@ import {
 
 const POLL_MS = 15000;
 const CELEBRATE_MS = 14000;
+const FILM_TIMES = 3;                      // the team film plays this many times in a row
 const FIRST_CONTEST_MS = 60000;            // the first contest announcement after the TV is opened
 // Drop a file at frontend/public/celebration.mp4 and it plays behind every celebration.
 const CELEBRATION_VIDEO = '/celebration.mp4';
@@ -377,7 +378,7 @@ export default function OfficeScreenPage() {
         />
       )}
 
-      {film && <TeamFilm getUrl={getFilm} onDone={filmFinished} />}
+      {film && <TeamFilm getUrl={getFilm} times={FILM_TIMES} onDone={filmFinished} />}
 
       {crore && (
         <CroreCelebration
