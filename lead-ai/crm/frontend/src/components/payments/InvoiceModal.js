@@ -128,6 +128,10 @@ export default function InvoiceModal({ target, onClose, onDone }) {
               message={`${p.description} · ${fmtBoth(p.amount_inr)} in the CRM · received ${p.date ? dayjs(p.date).format('DD/MM/YYYY') : '—'}`} />
             {existing ? (
               <Space direction="vertical" style={{ width: '100%' }}>
+                {Math.round(existing.amount_inr) !== Math.round(p.amount_inr) && (
+                  <Alert type="error" showIcon message="The payment was changed after this invoice was issued"
+                    description={`This invoice was made when the CRM showed ${fmtBoth(existing.amount_inr)}. The CRM now shows ${fmtBoth(p.amount_inr)}. Sending again sends the old amount. If the new amount is right, cancel this invoice and create a new one.`} />
+                )}
                 <Alert type={existing.sent_at ? 'success' : 'warning'} showIcon
                   message={existing.sent_at ? `Issued and sent to ${existing.sent_to}` : 'Issued but not emailed yet'}
                   description={existing.sent_at
