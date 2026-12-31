@@ -108,7 +108,9 @@ export default function OfficeScreenPage() {
 
   const announce = useCallback((leader = null, added = []) => {
     const s = latest.current?.settings;
-    if (!s?.contest?.on || inQuietHours(s.quiet, dayjs().hour())) return;
+    if (!s?.contest?.on) return;
+    // Quiet hours only stop the announcement that repeats by itself; news from a sale always plays.
+    if (!leader && !added.length && inQuietHours(s.quiet, dayjs().hour())) return;
     const waiting = queue.current.find((q) => q.contest);
     if (waiting) {                                          // one is already waiting: add this news to it
       waiting.leader = leader || waiting.leader;
@@ -152,12 +154,12 @@ export default function OfficeScreenPage() {
           const banner = milestoneFor(before, d.company);
           if (banner) fresh[fresh.length - 1] = { ...fresh[fresh.length - 1], milestone: banner };   // newest sale carries it
           queue.current.push(...fresh);
-          // The crore milestone follows the next sale. In quiet hours the office is empty, so it waits for the sale after.
+          // The crore milestone follows the next sale, at any hour.
           const waiting = [showing.current, ...queue.current].some((q) => q?.crore);
-          if (!waiting && croreDue(d.crore, croreDone.current) && !inQuietHours(d.settings?.quiet, dayjs().hour())) queue.current.push({ crore: d.crore });
+          if (!waiting && croreDue(d.crore, croreDone.current)) queue.current.push({ crore: d.crore });
           // Then the team film, once. It is all voice and music, so a TV without sound leaves it for later.
           const filmWaiting = [showing.current, ...queue.current].some((q) => q?.film);
-          if (!filmWaiting && audio.current && filmDue(d.crore, filmDone.current) && !inQuietHours(d.settings?.quiet, dayjs().hour())) queue.current.push({ film: d.crore.month });
+          if (!filmWaiting && audio.current && filmDue(d.crore, filmDone.current)) queue.current.push({ film: d.crore.month });
           if (!showing.current) next();
         }
       }
