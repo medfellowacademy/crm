@@ -42,7 +42,7 @@ def main():
     out = sys.argv[2]
     part, parts = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, 1)
     os.makedirs(out, exist_ok=True)
-    say = {"lakhs": "lˈɑks", "lakh": "lˈɑk"}
+    say = {"lakhs": "lˈɑks", "lakh": "lˈɑk", "crore": "kɹˈɔɹ", "MedFellow": "mˈɛdfˌɛloʊ"}
     if os.path.exists("say.json"):
         say.update(json.load(open("say.json", encoding="utf-8")))
     k = Kokoro("model.onnx", "voices.bin")

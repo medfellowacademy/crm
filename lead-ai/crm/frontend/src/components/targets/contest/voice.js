@@ -37,6 +37,34 @@ export const CHEERS = [
   'Finish the day stronger than you started it.',
 ];
 
+// The crore milestone speech (../crore). Months and levels are separate phrases, so it works for any month.
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const LEVELS = ['one', 'two', 'three', 'four', 'five', 'six'];
+const croreWord = (n) => LEVELS[Math.min(n, LEVELS.length) - 1];
+export const CRORE = {
+  stop: 'Everyone, please stop for one minute. This is for all of you.',
+  crossed: (n) => `We have crossed ${croreWord(n)} crore!`,
+  month: (n) => `${croreWord(n)[0].toUpperCase()}${croreWord(n).slice(1)} crore of enrollments, in a single month.`,
+  big: 'This is a very big milestone for MedFellow. Congratulations, team!',
+  closed: (m) => `In ${m}, we closed`,
+  inMonth: (m) => `In ${m},`,
+  weCrossed: (n) => `we crossed ${croreWord(n)} crore.`,
+  trust: 'Behind that number are doctors who trusted us with their future.',
+  calls: 'Nobody gave us this. You called when no one picked up.',
+  follow: 'You followed up when it was easier to stop. That is how it was built.',
+  yours: 'This belongs to you.',
+  everyone: 'And to everyone behind the scenes who keeps this place running. You built this too.',
+  proud: 'So today, be proud of what you did.',
+  again: 'We did it once, so now we know we can do it again.',
+  next: (n) => `Next stop, ${croreWord(n + 1)} crore!`,
+  clap: 'Now, the biggest round of applause, for yourselves!',
+};
+export const crorePhrases = () => [
+  ...Object.values(CRORE).filter((p) => typeof p === 'string'),
+  ...[CRORE.crossed, CRORE.month, CRORE.weCrossed, CRORE.next].flatMap((f) => [1, 2, 3, 4, 5].map((n) => f(n))),
+  ...[CRORE.closed, CRORE.inMonth].flatMap((f) => MONTHS.map(f)),
+];
+
 export const inPlace = (n) => (PLACES[n - 1] ? `in ${PLACES[n - 1]} place!` : null);
 export const named = (phrase, name) => ({ name: NAMED[phrase](name), alt: NAMED[phrase](GENERIC) });
 
@@ -54,7 +82,7 @@ export function generalPhrases() {
   for (let i = 1; i <= 99; i += 1) amounts.push(`${i} thousand`);
   for (let i = 10; i <= 400; i += 1) amounts.push(sayAmount(i * 10000));
   for (let i = 41; i <= 200; i += 1) amounts.push(`${i} lakhs`);
-  return [...new Set([...Object.values(FIXED), ...CHEERS, ...PLACES.map((_, i) => inPlace(i + 1)), ...phrasesFor(GENERIC), ...amounts])];
+  return [...new Set([...Object.values(FIXED), ...CHEERS, ...PLACES.map((_, i) => inPlace(i + 1)), ...phrasesFor(GENERIC), ...amounts, ...crorePhrases()])];
 }
 
 // Two rounds of FNV-1a: short, stable, and says nothing about the words.

@@ -9,10 +9,13 @@ import {
   SLIDE_TITLES, SalesSlide, TeamsSlide, ActivitySlide, AnalyticsSlide, PerformanceSlide, AttendanceSlide, PipelineSlide,
   LeadersSlide, WinsSlide, GoalSlide, FollowupsSlide,
 } from '../components/targets/tv/TvSlides';
+import Confetti from '../components/targets/tv/Confetti';
 import { playCelebration } from '../components/targets/tv/tvSound';
 import { milestoneFor } from '../components/targets/tv/milestones';
 import ContestAnnouncement from '../components/targets/contest/ContestAnnouncement';
 import { gains, mergeGains, newLeader, podium, totals } from '../components/targets/contest/contest';
+import CroreCelebration from '../components/targets/crore/CroreCelebration';
+import { croreDue, croreKey, FACE, readDone, saveDone } from '../components/targets/crore/crore';
 import {
   LEMON, CHARCOAL, LAVENDER, INK, MUTED, DISPLAY_FONT, BODY_FONT, FS, loadBrandFonts,
 } from '../components/targets/salesTheme';
@@ -32,53 +35,6 @@ const inQuietHours = (q, hour) => {
   return q.start < q.end ? hour >= q.start && hour < q.end : hour >= q.start || hour < q.end;
 };
 
-// ── Confetti in brand colours: squares, dots and triangles ───────────────────
-function Confetti({ burstKey }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas || !burstKey) return undefined;
-    const ctx = canvas.getContext('2d');
-    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-    resize();
-    window.addEventListener('resize', resize);
-    const colors = [LEMON, LEMON, LAVENDER, LAVENDER, '#ffffff', '#c9a6ff', '#fff77a'];
-    const make = (fromCannon, side) => ({
-      x: fromCannon ? (side ? canvas.width + 10 : -10) : Math.random() * canvas.width,
-      y: fromCannon ? canvas.height * (0.55 + Math.random() * 0.4) : -20 - Math.random() * canvas.height * 0.5,
-      w: 8 + Math.random() * 10, h: 10 + Math.random() * 12, c: colors[Math.floor(Math.random() * colors.length)],
-      vx: fromCannon ? (side ? -1 : 1) * (6 + Math.random() * 12) : -1.5 + Math.random() * 3,
-      vy: fromCannon ? -(10 + Math.random() * 14) : 2.5 + Math.random() * 4,
-      r: Math.random() * Math.PI, vr: -0.25 + Math.random() * 0.5, shape: Math.floor(Math.random() * 3), cannon: fromCannon,
-    });
-    const pieces = [
-      ...Array.from({ length: 140 }, () => make(false)),
-      ...Array.from({ length: 90 }, () => make(true, 0)),
-      ...Array.from({ length: 90 }, () => make(true, 1)),
-    ];
-    let raf;
-    const end = performance.now() + CELEBRATE_MS - 2500;
-    const frame = (t) => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      pieces.forEach((p) => {
-        if (p.cannon) { p.vy += 0.35; p.vx *= 0.985; if (p.vy > 3) p.cannon = false; }
-        p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        if (!p.cannon && p.y > canvas.height + 20 && t < end) { p.y = -20; p.x = Math.random() * canvas.width; p.vx = -1.5 + Math.random() * 3; }
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
-        if (p.shape === 0) ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        else if (p.shape === 1) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
-        else { ctx.beginPath(); ctx.moveTo(0, -p.h / 2); ctx.lineTo(p.w / 2, p.h / 2); ctx.lineTo(-p.w / 2, p.h / 2); ctx.closePath(); ctx.fill(); }
-        ctx.restore();
-      });
-      if (t < end || pieces.some((p) => p.y < canvas.height + 20)) raf = requestAnimationFrame(frame);
-      else ctx.clearRect(0, 0, canvas.width, canvas.height);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); ctx.clearRect(0, 0, canvas.width, canvas.height); };
-  }, [burstKey]);
-  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, zIndex: 80, pointerEvents: 'none' }} />;
-}
-
 function Amount({ value }) {
   const shown = useCountUp(value, 1800);
   return (
@@ -94,6 +50,7 @@ export default function OfficeScreenPage() {
   const [state, setState] = useState('loading');           // loading | ok | offline | invalid
   const [celebration, setCelebration] = useState(null);
   const [contest, setContest] = useState(null);            // the contest announcement on screen, if any
+  const [crore, setCrore] = useState(null);                // the crore milestone on screen, if any
   const [burst, setBurst] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [videoOk, setVideoOk] = useState(true);
@@ -104,20 +61,27 @@ export default function OfficeScreenPage() {
   const lastCompany = useRef(null);                         // company numbers at the previous poll, for milestones
   const queue = useRef([]);
   const audio = useRef(null);
-  const showing = useRef(false);
+  const showing = useRef(null);                             // the queue item on screen
   const latest = useRef(null);                              // newest feed, for timers
   const leaderWas = useRef(null);
   const totalsWas = useRef(null);                           // {month, by}: everyone's revenue at the previous poll
   const turns = useRef(0);
   const timers = useRef([]);
+  const croreDone = useRef(readDone());                     // the last crore this TV celebrated with sound
 
   const photo = useCallback((p) => (p && p.user_id && p.avatar_v ? displayAPI.avatarUrl(token, p.user_id, p.avatar_v) : null), [token]);
 
   const next = useCallback(() => {
     const sale = queue.current.shift();
     setContest(null);
-    if (!sale) { showing.current = false; setCelebration(null); return; }
-    showing.current = true;
+    setCrore(null);
+    if (!sale) { showing.current = null; setCelebration(null); return; }
+    showing.current = sale;
+    if (sale.crore) {                                       // also moves on by itself, after the applause
+      setCelebration(null);
+      setCrore(sale.crore);
+      return;
+    }
     if (sale.contest) {                                     // moves on by itself when the voice has finished
       setCelebration(null);
       turns.current += 1;
@@ -144,6 +108,13 @@ export default function OfficeScreenPage() {
     if (!showing.current) next();
   }, [next]);
 
+  // Remembered only when it was heard: a TV whose sound is off shows it again at the next enrollment.
+  const croreFinished = useCallback(() => {
+    const c = showing.current?.crore;
+    if (c && audio.current) { croreDone.current = croreKey(c); saveDone(croreDone.current); }
+    next();
+  }, [next]);
+
   const load = useCallback(async () => {
     try {
       const res = await displayAPI.feed(token);
@@ -163,6 +134,9 @@ export default function OfficeScreenPage() {
           const banner = milestoneFor(before, d.company);
           if (banner) fresh[fresh.length - 1] = { ...fresh[fresh.length - 1], milestone: banner };   // newest sale carries it
           queue.current.push(...fresh);
+          // The crore milestone follows the next sale. In quiet hours the office is empty, so it waits for the sale after.
+          const waiting = [showing.current, ...queue.current].some((q) => q?.crore);
+          if (!waiting && croreDue(d.crore, croreDone.current) && !inQuietHours(d.settings?.quiet, dayjs().hour())) queue.current.push({ crore: d.crore });
           if (!showing.current) next();
         }
       }
@@ -210,10 +184,10 @@ export default function OfficeScreenPage() {
 
   // Rotate. Paused while a celebration is on screen, and restarted whenever the slide changes.
   useEffect(() => {
-    if (count < 2 || celebration || contest) return undefined;
+    if (count < 2 || celebration || contest || crore) return undefined;
     const t = setTimeout(() => setIdx((i) => (i + 1) % count), (settings.seconds || 15) * 1000);
     return () => clearTimeout(t);
-  }, [idx, count, celebration, contest, settings.seconds]);
+  }, [idx, count, celebration, contest, crore, settings.seconds]);
 
   // Arrow keys step through slides (handy when someone is presenting a number).
   useEffect(() => {
@@ -339,7 +313,7 @@ export default function OfficeScreenPage() {
         {/* time left on this slide, with a dot per slide */}
         <div style={{ visibility: quiet ? 'hidden' : undefined, display: 'flex', alignItems: 'center', gap: 14, marginBottom: '1.2vh', flex: '0 0 auto' }}>
           <div style={{ flex: 1, height: 4, background: '#2a2a2a', borderRadius: 99, overflow: 'hidden' }}>
-            {count > 1 && <div key={`${current}-${idx}`} style={{ height: '100%', background: LAVENDER, animation: `tick ${settings.seconds || 15}s linear both`, animationPlayState: celebration || contest ? 'paused' : 'running' }} />}
+            {count > 1 && <div key={`${current}-${idx}`} style={{ height: '100%', background: LAVENDER, animation: `tick ${settings.seconds || 15}s linear both`, animationPlayState: celebration || contest || crore ? 'paused' : 'running' }} />}
           </div>
           {count > 1 && !quiet && (
             <div style={{ display: 'flex', gap: 6 }} aria-label="slides">
@@ -380,6 +354,14 @@ export default function OfficeScreenPage() {
           ctx={soundOn ? audio.current : null} leader={contest.leader} added={contest.added} turn={contest.turn} onDone={next}
           loadNames={(codes) => displayAPI.voice(token, codes).then((r) => r.data)}
           photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={60} style={{ width: '4.6cqw', height: '4.6cqw', fontSize: '1.7cqw' }} />}
+        />
+      )}
+
+      {crore && (
+        <CroreCelebration
+          crore={crore} ctx={soundOn ? audio.current : null} onDone={croreFinished}
+          loadNames={(codes) => displayAPI.voice(token, codes).then((r) => r.data)}
+          photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={90} style={FACE} />}
         />
       )}
 

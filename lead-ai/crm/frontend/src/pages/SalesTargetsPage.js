@@ -10,6 +10,7 @@ import { targetsAPI } from '../api/api';
 import { fmt } from '../utils/finance';
 import { fileToAvatarDataUrl } from '../utils/imageResize';
 import { AuthAvatar } from '../components/targets/SalesAvatar';
+import CroreButton from '../components/targets/crore/CroreButton';
 import SalesContest from '../components/targets/contest/SalesContest';
 import {
   INK, DISPLAY_FONT, barColor, loadBrandFonts,
@@ -428,6 +429,7 @@ export default function SalesTargetsPage() {
       <div style={{ color: '#8c8c8c', fontSize: 12, margin: '6px 4px 0' }}>Revenue = booked fee of students enrolled this month.</div>
 
       {data?.contest?.on && <SalesContest people={people} contest={data.contest} me={data.me} />}
+      {data?.crore && <div style={{ marginTop: 12 }}><CroreButton crore={data.crore} /></div>}
 
       {teams.length > 0 && (
         <Card title={<span style={{ fontFamily: DISPLAY_FONT }}>TEAMS</span>} style={{ marginTop: 16, borderRadius: 22 }}>

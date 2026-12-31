@@ -175,6 +175,33 @@ def progress(enrolled: list, targets: list, month: str, people: list, meta: Opti
     return {"month": month, "company": company, "teams": team_rows, "people": out}
 
 
+CRORE = 10_000_000
+
+
+def crore_milestone(enrolled: list, meta: Optional[dict], today: date) -> Optional[dict]:
+    """The month in which the company crossed a crore, for the TV's milestone speech; None when there is none.
+    This month if it got there, else last month during the first week of the new one: a month that crosses on
+    its last day is still celebrated at the next enrollment."""
+    this = today.strftime("%Y-%m")
+    last = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    for month in [this] + ([last] if today.day <= 7 else []):
+        data = progress(enrolled, [], month, [], meta, today=today)
+        level = int(data["company"]["revenue"] // CRORE)
+        if not level:
+            continue
+        by_month: dict = {}
+        for lead in enrolled or []:
+            m = sale_month(lead)
+            if m and m <= month and norm(lead.get("assigned_to")):
+                by_month[m] = by_month.get(m, 0.0) + _money(lead.get("actual_revenue"))
+        return {
+            "month": month, "level": level, "revenue": data["company"]["revenue"], "enrolled": data["company"]["enrolled"],
+            "months": [{"month": m, "revenue": by_month[m]} for m in sorted(by_month)[-9:]],
+            "people": [{k: p[k] for k in ("name", "user_id", "avatar_v")} for p in data["people"] if p["enrolled"]],
+        }
+    return None
+
+
 def first_name(name) -> str:
     parts = str(name or "").replace("Dr.", "").replace("Dr ", "").split()
     return parts[0] if parts else "A new student"

@@ -117,6 +117,10 @@ def _build_progress(month: str) -> dict:
     return st.progress(enrolled, _targets_for(month), month, _people_names(), _people_meta(), st.build_teams(users), st.ist_today())
 
 
+def _crore() -> Optional[dict]:
+    return st.crore_milestone(payments_router._fetch_enrolled(), _people_meta(), st.ist_today())
+
+
 # --------------------------------------------------------------------------
 # Targets: one company target, one per team (a leader and everyone under them), one per person
 # --------------------------------------------------------------------------
@@ -138,6 +142,7 @@ def get_progress(month: Optional[str] = Query(None), current_user: dict = Depend
     data = _build_progress(m)
     data["can_manage"] = _can_manage(current_user)
     data["contest"] = _contest() if m == _this_month() else None
+    data["crore"] = _crore() if m == _this_month() else None
     data["me"] = rbac.user_identity(current_user)
     data["me_id"] = current_user.get("id")
     data["recent"] = st.recent_sales(payments_router._fetch_enrolled(), 10, _people_meta())
@@ -500,6 +505,7 @@ def display_feed(token: str):
             payments_router._cache.clear()
         core = _build_progress(month)
         core["recent"] = st.recent_sales(payments_router._fetch_enrolled(), 8, _people_meta())
+        core["crore"] = _crore()
         core["generated_at"] = datetime.now(timezone.utc).isoformat()
         with _display_lock:
             _display_cache[month] = core

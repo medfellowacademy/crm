@@ -135,6 +135,29 @@ class TestPace:
         assert st.pace("2026-10", date(2026, 10, 31), 1, 100)["days_left"] == 1
 
 
+class TestCroreMilestone:
+    SALES = [lead(1, "Asha", 6_000_000, "2026-12-03"), lead(2, "Ravi", 4_500_000, "2026-12-31"), lead(3, "Asha", 900_000, "2026-04-10")]
+
+    def test_none_below_a_crore(self):
+        assert st.crore_milestone(self.SALES[:1], {}, date(2026, 12, 31)) is None
+        assert st.crore_milestone([], {}, date(2026, 12, 31)) is None
+
+    def test_this_month(self):
+        c = st.crore_milestone(self.SALES, {"asha": {"id": 1, "v": 9}}, date(2026, 12, 31))
+        assert (c["month"], c["level"], c["revenue"], c["enrolled"]) == ("2026-12", 1, 10_500_000, 2)
+        assert c["months"] == [{"month": "2026-04", "revenue": 900_000}, {"month": "2026-12", "revenue": 10_500_000}]
+        assert c["people"][0] == {"name": "Asha", "user_id": 1, "avatar_v": 9} and len(c["people"]) == 2
+
+    def test_a_month_that_crossed_at_its_end_is_still_celebrated_in_the_first_week(self):
+        new_year = self.SALES + [lead(4, "Ravi", 200_000, "2027-01-02")]
+        c = st.crore_milestone(new_year, {}, date(2027, 1, 2))
+        assert c["month"] == "2026-12" and c["enrolled"] == 2 and c["months"][-1]["month"] == "2026-12"
+        assert st.crore_milestone(new_year, {}, date(2027, 1, 8)) is None
+
+    def test_second_crore(self):
+        assert st.crore_milestone(self.SALES + [lead(5, "Asha", 9_600_000, "2026-12-30")], {}, date(2026, 12, 31))["level"] == 2
+
+
 class TestRecentSales:
     def test_newest_first_first_name_only_and_skips_undated(self):
         enrolled = [
@@ -319,6 +342,7 @@ class TestOfficeScreen:
         body = r.json()
         assert body["company"]["enrolled"] == 2 and body["recent"][0]["id"] == "L2"
         assert body["settings"].pop("contest")["prize"] == "Brand new phone"      # the prize, not a number
+        assert body["crore"] is None
         assert "email" not in str(body) and "phone" not in str(body)
 
     def test_wrong_token_is_404(self, api):

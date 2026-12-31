@@ -2,7 +2,7 @@
 // All of it goes through the Web Audio API, which TV browsers have; their built-in speech is often missing.
 import { code } from './voice';
 
-function drum(ctx, out, at, gain, from = 150) {
+export function drum(ctx, out, at, gain, from = 150) {
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.frequency.setValueAtTime(from, at);
@@ -14,7 +14,7 @@ function drum(ctx, out, at, gain, from = 150) {
   o.stop(at + 0.35);
 }
 
-function noise(ctx, out, at, seconds, { from, to, peak, type = 'bandpass' }) {
+export function noise(ctx, out, at, seconds, { from, to, peak, type = 'bandpass' }) {
   const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
@@ -32,7 +32,7 @@ function noise(ctx, out, at, seconds, { from, to, peak, type = 'bandpass' }) {
   src.start(at);
 }
 
-function brass(ctx, out, freqs, at, seconds, gain) {
+export function brass(ctx, out, freqs, at, seconds, gain) {
   const f = ctx.createBiquadFilter();
   f.type = 'lowpass';
   f.frequency.setValueAtTime(500, at);
@@ -132,7 +132,7 @@ export async function loadVoice(ctx, lines, loadNames) {
 const readingTime = (text) => 900 + text.length * 62;      // ms, for a line that has no sound
 
 // Goes through the lines: shows each one and plays its recordings back to back. Without sound it keeps a
-// reading pace. Returns a function that stops it.
+// reading pace, or the line's own `ms`; `gap` is the pause after a spoken line. Returns a function that stops it.
 export function playLines(lines, { ctx, clips, onLine, onDone }) {
   let stopped = false;
   let timer;
@@ -142,7 +142,7 @@ export function playLines(lines, { ctx, clips, onLine, onDone }) {
     if (i >= lines.length) { onDone?.(); return; }
     onLine?.(lines[i]);
     const bufs = ctx && clips ? (lines[i].say || []).map((p) => clips.get(p.name || p) || clips.get(p.alt)).filter(Boolean) : [];
-    if (!bufs.length) { timer = setTimeout(() => run(i + 1), readingTime(lines[i].text)); return; }
+    if (!bufs.length) { timer = setTimeout(() => run(i + 1), lines[i].ms || readingTime(lines[i].text)); return; }
     let at = ctx.currentTime + 0.05;
     playing = bufs.map((b) => {
       const src = ctx.createBufferSource();
@@ -152,7 +152,7 @@ export function playLines(lines, { ctx, clips, onLine, onDone }) {
       at += b.duration + 0.06;
       return src;
     });
-    timer = setTimeout(() => run(i + 1), (at - ctx.currentTime) * 1000 + 350);
+    timer = setTimeout(() => run(i + 1), (at - ctx.currentTime) * 1000 + (lines[i].gap ?? 350));
   };
   run(0);
   return () => {
