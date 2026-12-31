@@ -15,7 +15,8 @@ import { milestoneFor } from '../components/targets/tv/milestones';
 import ContestAnnouncement from '../components/targets/contest/ContestAnnouncement';
 import { gains, mergeGains, newLeader, podium, totals } from '../components/targets/contest/contest';
 import CroreCelebration from '../components/targets/crore/CroreCelebration';
-import { croreDue, croreKey, FACE, readDone, saveDone } from '../components/targets/crore/crore';
+import TeamFilm from '../components/targets/crore/TeamFilm';
+import { croreDue, croreKey, FACE, filmDue, readDone, readFilm, saveDone, saveFilm } from '../components/targets/crore/crore';
 import {
   LEMON, CHARCOAL, LAVENDER, INK, MUTED, DISPLAY_FONT, BODY_FONT, FS, loadBrandFonts,
 } from '../components/targets/salesTheme';
@@ -51,6 +52,7 @@ export default function OfficeScreenPage() {
   const [celebration, setCelebration] = useState(null);
   const [contest, setContest] = useState(null);            // the contest announcement on screen, if any
   const [crore, setCrore] = useState(null);                // the crore milestone on screen, if any
+  const [film, setFilm] = useState(false);                 // the team film is on screen
   const [burst, setBurst] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const [videoOk, setVideoOk] = useState(true);
@@ -69,17 +71,25 @@ export default function OfficeScreenPage() {
   const timers = useRef([]);
   const croreDone = useRef(readDone());                     // the last crore this TV celebrated with sound
 
+  const filmDone = useRef(readFilm());                      // the month whose film this TV has played
+
   const photo = useCallback((p) => (p && p.user_id && p.avatar_v ? displayAPI.avatarUrl(token, p.user_id, p.avatar_v) : null), [token]);
 
   const next = useCallback(() => {
     const sale = queue.current.shift();
     setContest(null);
     setCrore(null);
+    setFilm(false);
     if (!sale) { showing.current = null; setCelebration(null); return; }
     showing.current = sale;
     if (sale.crore) {                                       // also moves on by itself, after the applause
       setCelebration(null);
       setCrore(sale.crore);
+      return;
+    }
+    if (sale.film) {                                        // moves on by itself when it ends, or cannot be played
+      setCelebration(null);
+      setFilm(true);
       return;
     }
     if (sale.contest) {                                     // moves on by itself when the voice has finished
@@ -115,6 +125,13 @@ export default function OfficeScreenPage() {
     next();
   }, [next]);
 
+  const getFilm = useCallback(() => displayAPI.film(token).then((r) => r.data.url), [token]);
+  const filmFinished = useCallback((played) => {
+    const month = showing.current?.film;
+    if (month && played) { filmDone.current = month; saveFilm(month); }
+    next();
+  }, [next]);
+
   const load = useCallback(async () => {
     try {
       const res = await displayAPI.feed(token);
@@ -137,6 +154,9 @@ export default function OfficeScreenPage() {
           // The crore milestone follows the next sale. In quiet hours the office is empty, so it waits for the sale after.
           const waiting = [showing.current, ...queue.current].some((q) => q?.crore);
           if (!waiting && croreDue(d.crore, croreDone.current) && !inQuietHours(d.settings?.quiet, dayjs().hour())) queue.current.push({ crore: d.crore });
+          // Then the team film, once. It is all voice and music, so a TV without sound leaves it for later.
+          const filmWaiting = [showing.current, ...queue.current].some((q) => q?.film);
+          if (!filmWaiting && audio.current && filmDue(d.crore, filmDone.current) && !inQuietHours(d.settings?.quiet, dayjs().hour())) queue.current.push({ film: d.crore.month });
           if (!showing.current) next();
         }
       }
@@ -184,10 +204,10 @@ export default function OfficeScreenPage() {
 
   // Rotate. Paused while a celebration is on screen, and restarted whenever the slide changes.
   useEffect(() => {
-    if (count < 2 || celebration || contest || crore) return undefined;
+    if (count < 2 || celebration || contest || crore || film) return undefined;
     const t = setTimeout(() => setIdx((i) => (i + 1) % count), (settings.seconds || 15) * 1000);
     return () => clearTimeout(t);
-  }, [idx, count, celebration, contest, crore, settings.seconds]);
+  }, [idx, count, celebration, contest, crore, film, settings.seconds]);
 
   // Arrow keys step through slides (handy when someone is presenting a number).
   useEffect(() => {
@@ -313,7 +333,7 @@ export default function OfficeScreenPage() {
         {/* time left on this slide, with a dot per slide */}
         <div style={{ visibility: quiet ? 'hidden' : undefined, display: 'flex', alignItems: 'center', gap: 14, marginBottom: '1.2vh', flex: '0 0 auto' }}>
           <div style={{ flex: 1, height: 4, background: '#2a2a2a', borderRadius: 99, overflow: 'hidden' }}>
-            {count > 1 && <div key={`${current}-${idx}`} style={{ height: '100%', background: LAVENDER, animation: `tick ${settings.seconds || 15}s linear both`, animationPlayState: celebration || contest || crore ? 'paused' : 'running' }} />}
+            {count > 1 && <div key={`${current}-${idx}`} style={{ height: '100%', background: LAVENDER, animation: `tick ${settings.seconds || 15}s linear both`, animationPlayState: celebration || contest || crore || film ? 'paused' : 'running' }} />}
           </div>
           {count > 1 && !quiet && (
             <div style={{ display: 'flex', gap: 6 }} aria-label="slides">
@@ -356,6 +376,8 @@ export default function OfficeScreenPage() {
           photo={(p, ring, on) => <SalesAvatar name={p.name} src={photo(p)} ring={ring} glow={on} size={60} style={{ width: '4.6cqw', height: '4.6cqw', fontSize: '1.7cqw' }} />}
         />
       )}
+
+      {film && <TeamFilm getUrl={getFilm} onDone={filmFinished} />}
 
       {crore && (
         <CroreCelebration

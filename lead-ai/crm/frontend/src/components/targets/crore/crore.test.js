@@ -1,4 +1,8 @@
-import { croreDue, croreKey, croreScript, showCrore } from './crore';
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import TeamFilm from './TeamFilm';
+import { croreDue, croreKey, croreScript, filmDue, showCrore } from './crore';
 import { playLines } from '../contest/contestSound';
 import { generalPhrases } from '../contest/voice';
 
@@ -50,4 +54,49 @@ test('without sound it still runs through to the end, keeping each line’s own 
   expect(onDone).toHaveBeenCalledTimes(1);
   expect(seen).toHaveLength(croreScript(crore).length);
   jest.useRealTimers();
+});
+
+test('the film is due once a month, and only when there is one', () => {
+  expect(filmDue(null, '')).toBe(false);
+  expect(filmDue(crore, '')).toBe(false);
+  expect(filmDue({ ...crore, film: true }, '')).toBe(true);
+  expect(filmDue({ ...crore, film: true, level: 2 }, '2026-12')).toBe(false);
+});
+
+describe('team film', () => {
+  beforeAll(() => { global.IS_REACT_ACT_ENVIRONMENT = true; });
+  const fire = (el, name) => act(() => { el.dispatchEvent(new Event(name)); });
+  const show = async (getUrl, play = () => Promise.resolve()) => {
+    window.HTMLMediaElement.prototype.play = jest.fn(play);
+    const onDone = jest.fn();
+    const box = document.createElement('div');
+    await act(async () => { createRoot(box).render(<TeamFilm getUrl={getUrl} onDone={onDone} />); });
+    return { onDone, video: box.querySelector('video') };
+  };
+  const link = () => Promise.resolve('https://x/film.mp4');
+
+  test('watched to the end', async () => {
+    const { onDone, video } = await show(link);
+    expect(video.getAttribute('src')).toBe('https://x/film.mp4');
+    fire(video, 'ended');
+    fire(video, 'error');
+    expect(onDone.mock.calls).toEqual([[true]]);
+  });
+
+  test('no link, or a browser that refuses to play: the TV moves on and the film stays due', async () => {
+    expect((await show(() => Promise.reject(new Error('404')))).onDone.mock.calls).toEqual([[false]]);
+    expect((await show(link, () => Promise.reject(new Error('blocked')))).onDone.mock.calls).toEqual([[false]]);
+  });
+
+  test('a film that never starts, or freezes, does not hold the TV', async () => {
+    jest.useFakeTimers();
+    const { onDone, video } = await show(link);
+    act(() => { jest.advanceTimersByTime(20000); });
+    fire(video, 'playing');
+    act(() => { jest.advanceTimersByTime(120000); });
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => { jest.advanceTimersByTime(60000); });
+    expect(onDone.mock.calls).toEqual([[false]]);
+    jest.useRealTimers();
+  });
 });

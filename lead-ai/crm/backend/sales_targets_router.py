@@ -43,6 +43,7 @@ _MANAGE_ROLES = {rbac.ROLE_SUPER_ADMIN, rbac.ROLE_MANAGER}
 
 _display_cache: TTLCache = TTLCache(maxsize=4, ttl=10)
 _slide_cache: TTLCache = TTLCache(maxsize=64, ttl=60)
+_film_cache: TTLCache = TTLCache(maxsize=1, ttl=300)
 _display_lock = threading.Lock()
 
 
@@ -118,7 +119,40 @@ def _build_progress(month: str) -> dict:
 
 
 def _crore() -> Optional[dict]:
-    return st.crore_milestone(payments_router._fetch_enrolled(), _people_meta(), st.ist_today())
+    crore = st.crore_milestone(payments_router._fetch_enrolled(), _people_meta(), st.ist_today())
+    return {**crore, "film": _has_film(crore["month"])} if crore else None
+
+
+# The team film of a crore month, `{YYYY-MM}.mp4` in a private bucket: it shows staff faces, so it is only
+# ever handed out as a link that expires.
+_FILM_BUCKET = "tv-films"
+_FILM_LINK_SECONDS = 2 * 3600
+
+
+def _has_film(month: str) -> bool:
+    with _display_lock:
+        names = _film_cache.get("names")
+    if names is None:
+        try:
+            names = {f.get("name") for f in supabase_data.client.storage.from_(_FILM_BUCKET).list() or []}
+        except Exception as e:  # no bucket: there is simply no film
+            logger.warning(f"tv films unavailable: {e}")
+            names = set()
+        with _display_lock:
+            _film_cache["names"] = names
+    return f"{month}.mp4" in names
+
+
+def _film_link() -> dict:
+    crore = _crore()
+    if not crore or not crore["film"]:
+        raise HTTPException(status_code=404, detail="There is no team film for this month")
+    try:
+        link = supabase_data.client.storage.from_(_FILM_BUCKET).create_signed_url(f"{crore['month']}.mp4", _FILM_LINK_SECONDS)
+        return {"url": link["signedURL"]}
+    except Exception as e:
+        logger.error(f"film link failed: {e}")
+        raise HTTPException(status_code=503, detail="The team film could not be opened")
 
 
 # --------------------------------------------------------------------------
@@ -215,6 +249,11 @@ def save_targets(body: TargetsBody, month: Optional[str] = Query(None), current_
 @router.get("/voice")
 def get_voice(codes: str = Query(max_length=2000), current_user: dict = Depends(get_current_user)):
     return _voice(codes)
+
+
+@router.get("/film")
+def get_film(current_user: dict = Depends(get_current_user)):
+    return _film_link()
 
 
 class AvatarBody(BaseModel):
@@ -518,6 +557,13 @@ def display_voice(token: str, codes: str = Query(max_length=2000)):
     if not _token_ok(token):
         raise HTTPException(status_code=404, detail="Not found")
     return _voice(codes)
+
+
+@display_router.get("/{token}/film")
+def display_film(token: str):
+    if not _token_ok(token):
+        raise HTTPException(status_code=404, detail="Not found")
+    return _film_link()
 
 
 @display_router.get("/{token}/avatar/{user_id}")

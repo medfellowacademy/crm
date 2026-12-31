@@ -239,6 +239,7 @@ def api(monkeypatch):
     monkeypatch.setattr(sr, "_build_slide", lambda key, month: {"slide": key})
     sr._display_cache.clear()
     sr._slide_cache.clear()
+    sr._film_cache.clear()
     app = FastAPI()
     app.include_router(sr.router)
     app.include_router(sr.display_router)
@@ -528,3 +529,39 @@ def test_display_path_is_public_in_the_global_auth_gate():
     import main
     src = open(main.__file__, encoding="utf-8").read()
     assert 'startswith("/api/display/")' in src
+
+
+class TestTeamFilm:
+    class Storage:
+        def __init__(self, names): self.names, self.signed = names, []
+        def from_(self, bucket): assert bucket == "tv-films"; return self
+        def list(self): return [{"name": n} for n in self.names]
+        def create_signed_url(self, path, seconds): self.signed.append((path, seconds)); return {"signedURL": "https://s/" + path}
+
+    def crore_month(self, api, monkeypatch, names):
+        monkeypatch.setattr(sr.payments_router, "_fetch_enrolled", lambda: [lead(1, "Asha", 12_000_000, f"{TODAY.isoformat()}")])
+        api.fake.storage = self.Storage(names)
+        return api.fake.storage
+
+    def test_link_expires_and_is_never_in_the_feed(self, api, monkeypatch):
+        store = self.crore_month(api, monkeypatch, [f"{TODAY:%Y-%m}.mp4"])
+        token = api.post("/api/targets/screen").json()["token"]
+        feed = api.get(f"/api/display/{token}")
+        assert feed.json()["crore"]["film"] is True and "https://s/" not in feed.text
+        assert api.get(f"/api/display/{token}/film").json() == api.get("/api/targets/film").json() == {"url": f"https://s/{TODAY:%Y-%m}.mp4"}
+        assert store.signed[0][1] <= 7200
+
+    def test_wrong_tv_link_gets_nothing(self, api, monkeypatch):
+        store = self.crore_month(api, monkeypatch, [f"{TODAY:%Y-%m}.mp4"])
+        assert api.get("/api/display/nope/film").status_code == 404
+        assert store.signed == []
+
+    def test_other_month_has_no_film(self, api, monkeypatch):
+        self.crore_month(api, monkeypatch, ["2020-01.mp4"])
+        assert api.get("/api/targets/progress").json()["crore"]["film"] is False
+        assert api.get("/api/targets/film").status_code == 404
+
+    def test_storage_down_does_not_take_the_page_down(self, api, monkeypatch):
+        self.crore_month(api, monkeypatch, [])
+        monkeypatch.delattr(api.fake, "storage")
+        assert api.get("/api/targets/progress").json()["crore"]["film"] is False
