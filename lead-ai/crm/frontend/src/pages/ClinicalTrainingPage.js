@@ -314,7 +314,7 @@ export default function ClinicalTrainingPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
+    <div>
       <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
         <Title level={3} style={{ margin: 0 }}>Clinical Training</Title>
         <Button icon={<DownloadOutlined />} disabled={!rows.length} onClick={() => downloadCsv(rows)}>Export ({rows.length})</Button>

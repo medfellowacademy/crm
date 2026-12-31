@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 * {
   margin: 0;
@@ -27,17 +27,17 @@
   --bg-primary: #ffffff;
   --bg-secondary: #f8fafc;
   --bg-tertiary: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  /* #94a3b8 was only ~2.5:1 on white (fails WCAG AA); #64748b is ~4.8:1 */
-  --text-tertiary: #64748b;
+  --text-primary: #271a13;
+  --text-secondary: #5b4a40;
+  /* readable on white and on the page background (WCAG AA) */
+  --text-tertiary: #75655c;
   --border: #e2e8f0;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
+  --accent: #d95f00;
+  --accent-hover: #b84a00;
   --success: #10b981;
   --warning: #f59e0b;
   --error: #ef4444;
-  --shadow: rgba(15, 23, 42, 0.08);
+  --shadow: rgba(60, 35, 20, 0.08);
 }
 
 body {
@@ -102,8 +102,8 @@ textarea:focus-visible,
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-thumb { background: #d6cbc4; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #8c7d74; }
 
 .ant-layout { min-height: 100vh; }
 

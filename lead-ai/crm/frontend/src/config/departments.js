@@ -28,7 +28,7 @@ export const DEPARTMENTS = {
     key: 'sales',
     name: 'Sales',
     icon: TrendingUp,
-    color: '#10b981',
+    color: '#c25100',
     description: 'Leads, pipeline, follow-ups and counselor performance',
     pages: [
       { key: '/leads',            icon: Users,         label: 'Leads' },
@@ -43,7 +43,7 @@ export const DEPARTMENTS = {
     key: 'marketing',
     name: 'Marketing',
     icon: Megaphone,
-    color: '#fa8c16',
+    color: '#b07700',
     description: 'Lead sources, campaigns, and channel attribution',
     pages: [
       { key: '/meta-leads',    icon: Share2,    label: 'Meta Leads' },
@@ -55,7 +55,7 @@ export const DEPARTMENTS = {
     key: 'finance',
     name: 'Finance',
     icon: Wallet,
-    color: '#13c2c2',
+    color: '#4d7c5a',
     description: 'Revenue, payments, EMIs and outstanding balances',
     pages: [
       { key: '/payments',  icon: DollarSign, label: 'Payments' },
@@ -66,7 +66,7 @@ export const DEPARTMENTS = {
     key: 'operations',
     name: 'Operations',
     icon: Settings2,
-    color: '#8b5cf6',
+    color: '#8a4b2a',
     description: 'Courses, hospitals, attendance and activity tracking',
     pages: [
       { key: '/clinical-training',    icon: GraduationCap, label: 'Clinical Training' },
@@ -81,7 +81,7 @@ export const DEPARTMENTS = {
     key: 'administration',
     name: 'Administration',
     icon: Shield,
-    color: '#ff4d4f',
+    color: '#b3290f',
     description: 'User accounts, access control and audit trail',
     pages: [
       { key: '/users',      icon: UserPlus, label: 'Team' },

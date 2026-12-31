@@ -1,0 +1,121 @@
+/* Orange and white, with a raised clay look on the few things that matter: the main button, the
+   chosen menu item, number boxes and panels. Tables and forms stay flat so long lists read easily. */
+body.clay {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f4f1;
+  --bg-tertiary: #f1ebe7;
+  --text-primary: #271a13;
+  --text-secondary: #5b4a40;
+  --text-tertiary: #75655c;
+  --border: #e9e1dc;
+  --border-color: #e9e1dc;
+  --accent: #d95f00;
+  --accent-hover: #b84a00;
+  --color-primary: #d95f00;
+  --panel: #ffffff;
+  --panel-shadow: 0 14px 26px -14px rgba(90, 50, 25, 0.24), inset 0 -5px 10px -3px rgba(120, 60, 20, 0.07);
+  --clay-orange: 0 10px 18px -9px rgba(214, 92, 0, 0.62), inset 0 -5px 8px -2px rgba(176, 66, 0, 0.34), inset 0 4px 6px -1px rgba(255, 255, 255, 0.55);
+  --clay-soft: 0 12px 22px -12px rgba(200, 110, 40, 0.42), inset 0 -5px 9px -2px rgba(220, 110, 30, 0.18), inset 0 5px 7px -1px #fff;
+  font-family: Rubik, 'Segoe UI', -apple-system, sans-serif;
+  color: var(--text-primary);
+  background: #f4f2f1;
+}
+body.clay h1, body.clay h2, body.clay h3, body.clay h4, body.clay .ant-typography:is(h1, h2, h3, h4) { font-weight: 500 !important; letter-spacing: -0.02em; }
+
+/* ── frame: bar, pages of the section, page ────────────────────────── */
+.shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: #f4f2f1; }
+.shell-page { flex: 1; overflow: auto; padding: 18px 28px 28px; }
+.bar {
+  flex: none; display: flex; align-items: center; gap: 14px; height: 70px; margin: 14px 28px 0; padding: 0 14px 0 20px;
+  background: #fff; border-radius: 24px; box-shadow: var(--panel-shadow); position: relative; z-index: 5;
+}
+.bar-logo { display: flex; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
+.bar-logo img { height: 42px; display: block; }
+.bar-nav { display: flex; gap: 2px; min-width: 0; }
+.bar-nav button { font: inherit; font-size: 14.5px; display: flex; align-items: center; gap: 5px; height: 40px; padding: 0 13px; border: 0; border-radius: 15px; background: none; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.bar-nav button:hover { background: #fbeee3; color: var(--text-primary); }
+.bar-nav button.is-on { background: #ff8527; color: #2b1303; font-weight: 500; box-shadow: var(--clay-orange); }
+.bar-nav svg { opacity: 0.6; }
+.bar-tools { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+.bar-search { display: flex; align-items: center; gap: 8px; width: 200px; height: 42px; padding: 0 14px; border-radius: 15px; background: #f6f2ef; box-shadow: inset 0 3px 6px rgba(90, 50, 25, 0.12); }
+.bar-search:focus-within { outline: 2px solid var(--accent); }
+.bar-search input { border: 0; outline: 0; background: none; width: 100%; font: inherit; color: var(--text-primary); }
+.bar-search input:focus-visible { outline: 0; }
+.bar-search input::placeholder { color: var(--text-tertiary); }
+.bar-face { width: 44px; height: 44px; border-radius: 16px; border: 0; display: grid; place-items: center; font: inherit; font-weight: 600; cursor: pointer; color: #2b1303; background: #ffe2ca; box-shadow: var(--clay-soft); }
+.bar-burger { display: none; width: 42px; height: 42px; border: 0; border-radius: 14px; background: #f6f2ef; color: inherit; cursor: pointer; place-items: center; }
+.pages { flex: none; display: flex; gap: 4px; margin: 12px 28px 0; padding: 0 6px 2px; overflow-x: auto; scrollbar-width: none; }
+.pages::-webkit-scrollbar { display: none; }
+.pages button { font: inherit; height: 36px; padding: 0 14px; border: 0; border-radius: 13px; background: none; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.pages button:hover { background: #ebe5e1; }
+.pages button.is-on { background: #ffdcc0; color: #2b1303; font-weight: 500; }
+.side-list h2 { font-size: 14px; color: var(--text-tertiary); margin: 18px 12px 4px; }
+.side-list button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border: 0; border-radius: 14px; background: none; font: inherit; font-size: 15px; color: inherit; text-align: left; cursor: pointer; }
+.side-list button.is-on { background: #ff8527; color: #2b1303; font-weight: 500; box-shadow: var(--clay-orange); }
+
+/* ── number boxes ──────────────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 18px; margin-bottom: 24px; }
+.stat { padding: 18px 22px 20px; border-radius: 24px; background: #fff; box-shadow: var(--panel-shadow); color: #271a13; }
+.stat b { display: block; margin: 2px 0; font-size: 29px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; }
+.stat p { margin: 0; font-size: 13.5px; }
+.stat .also { display: block; font-size: 15px; font-weight: 500; letter-spacing: 0; opacity: 0.78; }
+.stat.is-main { background: #ff8527; color: #2b1303; box-shadow: var(--clay-orange); }
+.stat.is-soft { background: #ffe2ca; color: #2b1303; box-shadow: var(--clay-soft); }
+.stat.is-late b { color: #c62f14; }
+.stat .up { color: #22713f; font-weight: 500; } .stat .down { color: #b3290f; font-weight: 500; }
+.stat.is-main :is(.up, .down) { color: inherit; } .stat.is-soft .up { color: #1d5f35; }
+
+/* ── antd pieces on every page ─────────────────────────────────────── */
+body.clay .shell-page .ant-card { border-color: #efe8e4; }
+body.clay .shell-page .ant-card:not(.ant-card .ant-card) { border-color: transparent; border-radius: 22px !important; box-shadow: var(--panel-shadow); }
+body.clay .ant-card-head { border-bottom-color: #f1ebe7; }
+body.clay .ant-card-head-title { font-weight: 500; }
+body.clay .ant-table-thead > tr > th { font-weight: 500; }
+body.clay .ant-statistic-content { font-weight: 600; letter-spacing: -0.02em; }
+body.clay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost) { box-shadow: var(--clay-orange); }
+body.clay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):active { box-shadow: inset 0 4px 8px rgba(150, 55, 0, 0.4); }
+body.clay .ant-btn-default:not(.ant-btn-dangerous):not(:disabled) { box-shadow: 0 4px 8px -5px rgba(90, 50, 25, 0.3); }
+body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav { margin-bottom: 14px; }
+body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav::before { border: 0; }
+body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab { margin: 0 4px 0 0; padding: 7px 14px; border-radius: 13px; }
+body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab:hover { background: #ebe5e1; }
+body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab-active, body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab-active:hover { background: #ffdcc0; }
+body.clay .ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-ink-bar { display: none; }
+/* inside a table the row buttons stay flat, so the page keeps one obvious main button */
+body.clay .ant-table .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost) { background: #ffdcc0; color: #7a3300; box-shadow: none; }
+body.clay .ant-table .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):not(.ant-btn-background-ghost):hover { background: #ffcba3; }
+body.clay .ant-table .ant-btn-default { box-shadow: none; }
+body.clay .sales-face { background: #ffcfa3 !important; color: #2b1303 !important; }
+/* a wide row of filter buttons scrolls inside its card instead of pushing the page sideways */
+body.clay .ant-card-extra:has(.ant-segmented) { min-width: 0; padding: 14px 0; }
+body.clay .ant-card-extra > .ant-space:has(.ant-segmented) { max-width: 100%; }
+body.clay .ant-card-extra .ant-space-item:has(> .ant-segmented) { min-width: 0; max-width: 100%; }
+body.clay .ant-segmented { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+body.clay .ant-modal-mask, body.clay .ant-drawer-mask { background: rgba(48, 28, 16, 0.5); }
+body.clay ::-webkit-scrollbar-thumb { background: #d6cbc4; }
+body.clay ::-webkit-scrollbar-thumb:hover { background: #b9aaa1; }
+
+/* ── sign in ───────────────────────────────────────────────────────── */
+.signin { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #ff8527; }
+.signin-card { width: 100%; max-width: 430px; padding: 38px; border-radius: 34px; background: #fff; box-shadow: 0 34px 60px -24px rgba(130, 48, 0, 0.7), inset 0 -10px 18px -6px rgba(200, 100, 30, 0.16); }
+.signin-card img { height: 78px; display: block; margin: 0 auto 24px; }
+.signin-card h1 { font-size: 25px; text-align: center; margin-bottom: 24px; }
+.signin-card form { display: grid; gap: 18px; }
+.signin-card label { display: block; font-weight: 500; margin-bottom: 6px; color: var(--text-secondary); }
+.signin-card input { width: 100%; height: 50px; padding: 0 16px; border-radius: 16px; border: 1px solid #d8ccc5; background: #faf7f5; font: inherit; font-size: 16px; color: var(--text-primary); }
+.signin-card button { height: 54px; margin-top: 6px; border: 0; border-radius: 19px; font: inherit; font-size: 16px; font-weight: 500; color: #2b1303; cursor: pointer; background: #ff8527; box-shadow: var(--clay-orange); }
+.signin-card button:hover { background: #ff974a; }
+.signin-card button:disabled { opacity: 0.7; cursor: not-allowed; }
+.signin-error { padding: 10px 14px; margin-bottom: 18px; border-radius: 14px; background: #fdeae5; color: #a5260e; }
+
+/* ── smaller screens: the menu opens from the side ─────────────────── */
+@media (max-width: 1390px) { .bar-search { width: 150px; } .bar-nav button { padding: 0 10px; } }
+@media (max-width: 1240px) { .bar-nav { display: none; } .bar-burger { display: grid; } .bar-search { width: 220px; } }
+@media (max-width: 760px) {
+  .bar { margin: 8px 8px 0; height: 60px; padding: 0 10px; border-radius: 20px; gap: 10px; }
+  .bar-logo img { height: 34px; }
+  .bar-search { display: none; }
+  .pages { margin: 8px 8px 0; }
+  .shell-page { padding: 12px 10px 16px; }
+}
+@media print { .bar, .pages { display: none; } .shell { display: block; height: auto; background: none; } .shell-page { overflow: visible; } }

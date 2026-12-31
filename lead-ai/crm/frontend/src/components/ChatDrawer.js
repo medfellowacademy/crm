@@ -42,9 +42,9 @@ function groupByDate(msgs) {
 function getFileIcon(type, filename = '') {
   const ext = filename.split('.').pop().toLowerCase();
   if (type === 'image' || ['jpg','jpeg','png','gif','webp'].includes(ext))
-    return <FileImageOutlined style={{ fontSize: 20, color: '#1890ff' }} />;
+    return <FileImageOutlined style={{ fontSize: 20, color: '#c25100' }} />;
   if (type === 'video' || ['mp4','mov','avi'].includes(ext))
-    return <PlayCircleOutlined style={{ fontSize: 20, color: '#722ed1' }} />;
+    return <PlayCircleOutlined style={{ fontSize: 20, color: '#8a4b2a' }} />;
   if (ext === 'pdf')
     return <FilePdfOutlined style={{ fontSize: 20, color: '#f5222d' }} />;
   return <FileOutlined style={{ fontSize: 20, color: '#52c41a' }} />;
@@ -77,14 +77,14 @@ function MessageBubble({ msg }) {
   return (
     <div style={{ display: 'flex', justifyContent: out ? 'flex-end' : 'flex-start', marginBottom: 6 }}>
       {!out && (
-        <Avatar size={28} style={{ background: '#1890ff', marginRight: 6, flexShrink: 0, fontSize: 12, alignSelf: 'flex-end' }}>
+        <Avatar size={28} style={{ background: '#c25100', marginRight: 6, flexShrink: 0, fontSize: 12, alignSelf: 'flex-end' }}>
           {(msg.sender_name || 'L').charAt(0).toUpperCase()}
         </Avatar>
       )}
       <div style={bubbleStyle}>
         {/* Sender name (inbound only) */}
         {!out && msg.sender_name && (
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#1890ff', marginBottom: 2 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#c25100', marginBottom: 2 }}>
             {msg.sender_name}
           </div>
         )}
@@ -105,7 +105,7 @@ function MessageBubble({ msg }) {
         {msg.media_url && !isImg && (
           <a href={msg.media_url} target="_blank" rel="noreferrer"
             style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none',
-              background: out ? 'rgba(255,255,255,0.2)' : '#f0f2f5',
+              background: out ? 'rgba(255,255,255,0.2)' : '#f4f2f1',
               padding: '6px 10px', borderRadius: 8, marginBottom: msg.content ? 6 : 0 }}>
             {getFileIcon(msg.msg_type, msg.filename || '')}
             <span style={{ fontSize: 13, color: out ? '#fff' : '#333', flex: 1, wordBreak: 'break-all' }}>
@@ -252,7 +252,7 @@ export default function ChatDrawer({ lead, onClose }) {
               <PhoneOutlined />
               {phone || 'No number'}
               {lead?.course_interested && (
-                <span style={{ color: '#1890ff', marginLeft: 6 }}>• {lead.course_interested}</span>
+                <span style={{ color: '#c25100', marginLeft: 6 }}>• {lead.course_interested}</span>
               )}
             </div>
           </div>
@@ -307,7 +307,7 @@ export default function ChatDrawer({ lead, onClose }) {
       {/* Input bar */}
       <div style={{
         padding: '10px 12px',
-        background: '#f0f2f5',
+        background: '#f4f2f1',
         borderTop: '1px solid #ddd',
         display: 'flex',
         alignItems: 'flex-end',

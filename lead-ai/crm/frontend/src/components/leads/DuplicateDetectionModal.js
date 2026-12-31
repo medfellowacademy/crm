@@ -52,8 +52,8 @@ const DuplicateCard = ({ lead, onSelect, selected }) => (
     style={{
       padding: '14px 16px',
       borderRadius: 10,
-      border: `2px solid ${selected ? '#3b82f6' : '#e5e7eb'}`,
-      background: selected ? '#eff6ff' : '#fafafa',
+      border: `2px solid ${selected ? '#c25100' : '#f1ebe7'}`,
+      background: selected ? '#fff1e5' : '#fafafa',
       cursor: 'pointer',
       transition: 'all 0.15s',
       marginBottom: 10,
@@ -71,9 +71,9 @@ const DuplicateCard = ({ lead, onSelect, selected }) => (
           {lead.full_name?.charAt(0)?.toUpperCase()}
         </div>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 14, color: '#111827' }}>{lead.full_name}</div>
-          <div style={{ fontSize: 12, color: '#6b7280' }}>{lead.phone} · {lead.country}</div>
-          <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: '#271a13' }}>{lead.full_name}</div>
+          <div style={{ fontSize: 12, color: '#75655c' }}>{lead.phone} · {lead.country}</div>
+          <div style={{ fontSize: 11, color: '#8c7d74', marginTop: 2 }}>
             {lead.course_interested} · Created {parseUTC(lead.created_at).format('DD/MM/YYYY')}
           </div>
         </div>
@@ -94,7 +94,7 @@ const DuplicateCard = ({ lead, onSelect, selected }) => (
           </span>
         )}
         {selected && (
-          <CheckOutlined style={{ color: '#3b82f6', fontSize: 16 }} />
+          <CheckOutlined style={{ color: '#c25100', fontSize: 16 }} />
         )}
       </div>
     </div>
@@ -109,7 +109,7 @@ const ConflictTable = ({ newLead, existingLead, choices, setChoices }) => {
 
   if (allSame) {
     return (
-      <div style={{ padding: '16px 0', color: '#6b7280', textAlign: 'center', fontSize: 13 }}>
+      <div style={{ padding: '16px 0', color: '#75655c', textAlign: 'center', fontSize: 13 }}>
         All field values are identical — no conflicts to resolve.
       </div>
     );
@@ -122,16 +122,16 @@ const ConflictTable = ({ newLead, existingLead, choices, setChoices }) => {
         display: 'grid', gridTemplateColumns: '120px 1fr 1fr',
         gap: 8, marginBottom: 6, padding: '0 4px',
       }}>
-        <div style={{ fontSize: 11, color: '#9ca3af', fontWeight: 700, textTransform: 'uppercase' }}>Field</div>
+        <div style={{ fontSize: 11, color: '#8c7d74', fontWeight: 700, textTransform: 'uppercase' }}>Field</div>
         <div style={{
-          fontSize: 11, fontWeight: 700, color: '#3b82f6',
-          background: '#eff6ff', borderRadius: 6, padding: '4px 10px',
+          fontSize: 11, fontWeight: 700, color: '#c25100',
+          background: '#fff1e5', borderRadius: 6, padding: '4px 10px',
           textAlign: 'center',
         }}>
           🆕 New Lead
         </div>
         <div style={{
-          fontSize: 11, fontWeight: 700, color: '#6b7280',
+          fontSize: 11, fontWeight: 700, color: '#75655c',
           background: '#f9fafb', borderRadius: 6, padding: '4px 10px',
           textAlign: 'center',
         }}>
@@ -157,7 +157,7 @@ const ConflictTable = ({ newLead, existingLead, choices, setChoices }) => {
           >
             {/* label */}
             <div style={{
-              fontSize: 12, fontWeight: 600, color: '#374151',
+              fontSize: 12, fontWeight: 600, color: '#4a3b32',
               display: 'flex', alignItems: 'center',
             }}>
               {label}
@@ -173,8 +173,8 @@ const ConflictTable = ({ newLead, existingLead, choices, setChoices }) => {
               onClick={() => isDiff && setChoices((c) => ({ ...c, [key]: 'new' }))}
               style={{
                 padding: '6px 10px', borderRadius: 6, cursor: isDiff ? 'pointer' : 'default',
-                background: choices[key] === 'new' && isDiff ? '#dbeafe' : isDiff ? '#fff' : 'transparent',
-                border: choices[key] === 'new' && isDiff ? '2px solid #3b82f6' : '2px solid transparent',
+                background: choices[key] === 'new' && isDiff ? '#fff1e5' : isDiff ? '#fff' : 'transparent',
+                border: choices[key] === 'new' && isDiff ? '2px solid #c25100' : '2px solid transparent',
                 display: 'flex', alignItems: 'center', gap: 6,
                 fontSize: 13,
               }}
@@ -186,7 +186,7 @@ const ConflictTable = ({ newLead, existingLead, choices, setChoices }) => {
                   style={{ flexShrink: 0 }}
                 />
               )}
-              <span style={{ color: nVal ? '#111827' : '#d1d5db', flex: 1 }}>
+              <span style={{ color: nVal ? '#271a13' : '#f1ebe7', flex: 1 }}>
                 {nVal || '—'}
               </span>
             </div>
@@ -209,7 +209,7 @@ const ConflictTable = ({ newLead, existingLead, choices, setChoices }) => {
                   style={{ flexShrink: 0 }}
                 />
               )}
-              <span style={{ color: eVal ? '#111827' : '#d1d5db', flex: 1 }}>
+              <span style={{ color: eVal ? '#271a13' : '#f1ebe7', flex: 1 }}>
                 {eVal || '—'}
               </span>
             </div>
@@ -323,10 +323,10 @@ const DuplicateDetectionModal = ({
             <WarningOutlined style={{ color: '#d97706', fontSize: 18 }} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: '#111827' }}>
+            <div style={{ fontWeight: 700, fontSize: 16, color: '#271a13' }}>
               {step === 'list' ? 'Potential Duplicates Found' : 'Resolve Field Conflicts'}
             </div>
-            <div style={{ fontSize: 12, color: '#6b7280', fontWeight: 400 }}>
+            <div style={{ fontSize: 12, color: '#75655c', fontWeight: 400 }}>
               {step === 'list'
                 ? `${duplicates.length} existing lead${duplicates.length !== 1 ? 's' : ''} may already match this record`
                 : `Merging into: ${selectedDup?.full_name}`}
@@ -342,7 +342,7 @@ const DuplicateDetectionModal = ({
       {/* ── STEP 1: list of duplicates ───────────────────────── */}
       {step === 'list' && (
         <>
-          <div style={{ marginBottom: 16, fontSize: 13, color: '#374151' }}>
+          <div style={{ marginBottom: 16, fontSize: 13, color: '#4a3b32' }}>
             Select a duplicate to review and merge, or create anyway.
           </div>
 
@@ -378,13 +378,13 @@ const DuplicateDetectionModal = ({
           }}>
             <div style={{
               padding: '10px 14px', borderRadius: 8,
-              background: '#eff6ff', border: '1.5px solid #3b82f6',
+              background: '#fff1e5', border: '1.5px solid #c25100',
             }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#3b82f6', marginBottom: 4 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#c25100', marginBottom: 4 }}>
                 🆕 NEW LEAD (from form)
               </div>
               <div style={{ fontWeight: 700, fontSize: 13 }}>{newLead.full_name}</div>
-              <div style={{ fontSize: 12, color: '#6b7280' }}>{newLead.phone}</div>
+              <div style={{ fontSize: 12, color: '#75655c' }}>{newLead.phone}</div>
             </div>
             <div style={{
               padding: '10px 14px', borderRadius: 8,
@@ -394,7 +394,7 @@ const DuplicateDetectionModal = ({
                 📋 EXISTING LEAD
               </div>
               <div style={{ fontWeight: 700, fontSize: 13 }}>{selectedDup.full_name}</div>
-              <div style={{ fontSize: 12, color: '#6b7280' }}>
+              <div style={{ fontSize: 12, color: '#75655c' }}>
                 {selectedDup.phone} · {selectedDup.status}
               </div>
             </div>

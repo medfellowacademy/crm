@@ -39,7 +39,7 @@ export default function CounselorPerformanceWidget() {
       key: 'name',
       render: (name, r) => (
         <Space>
-          <Avatar size={30} style={{ background: '#1890ff', fontSize: 12, flexShrink: 0 }}>
+          <Avatar size={30} style={{ background: '#c25100', fontSize: 12, flexShrink: 0 }}>
             {name?.charAt(0)?.toUpperCase()}
           </Avatar>
           <div>
@@ -85,7 +85,7 @@ export default function CounselorPerformanceWidget() {
       key: 'today',
       width: 65,
       render: v => (
-        <Badge count={v} color={v > 0 ? '#1890ff' : '#d9d9d9'}
+        <Badge count={v} color={v > 0 ? '#c25100' : '#d9d9d9'}
           style={{ fontSize: 11 }} showZero />
       ),
     },

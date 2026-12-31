@@ -141,7 +141,7 @@ const WebsiteLeadsPage = () => {
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: 1400, margin: '0 auto' }}>
+    <div style={{ maxWidth: 1400, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
           <Title level={3} style={{ margin: 0 }}>Website Leads</Title>
@@ -169,9 +169,9 @@ const WebsiteLeadsPage = () => {
 
       <Row gutter={16} style={{ marginBottom: 24 }}>
         {[
-          { title: 'Total Website Leads', value: total,      icon: <GlobalOutlined />,      color: '#1677ff', filter: 'all'        },
+          { title: 'Total Website Leads', value: total,      icon: <GlobalOutlined />,      color: '#c25100', filter: 'all'        },
           { title: 'Unassigned',           value: unassigned, icon: <ClockCircleOutlined />, color: '#f59e0b', filter: 'unassigned' },
-          { title: 'Assigned',             value: assigned,   icon: <TeamOutlined />,        color: '#8b5cf6', filter: 'assigned'   },
+          { title: 'Assigned',             value: assigned,   icon: <TeamOutlined />,        color: '#8a4b2a', filter: 'assigned'   },
           { title: 'Enrolled',             value: enrolled,   icon: <DollarCircleOutlined />, color: '#10b981', filter: null        },
         ].map(({ title, value, icon, color, filter }) => {
           const active = filter && assignedFilter === filter;
@@ -207,7 +207,7 @@ const WebsiteLeadsPage = () => {
         bodyStyle={{ padding: '12px 16px' }}
       >
         <Space wrap>
-          <Text strong style={{ color: '#64748b' }}>Filter by counselor:</Text>
+          <Text strong style={{ color: '#75655c' }}>Filter by counselor:</Text>
           <Select
             value={counselorFilter || 'all'}
             onChange={v => { setCounselorFilter(v === 'all' ? '' : v); setAssignedFilter(v === 'all' ? 'all' : 'assigned'); }}

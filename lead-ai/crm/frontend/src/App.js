@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider, Result, Button } from 'antd';
 import enUS from 'antd/locale/en_US';
+import { antdTheme } from './theme';
+import './clay.css';
 import ProfessionalLayout from './components/Layout/ProfessionalLayout';
 // Lazy-loaded pages — each becomes its own JS chunk (code splitting)
 const RoleBasedDashboard  = lazy(() => import('./pages/RoleBasedDashboard'));
@@ -60,8 +62,8 @@ function PageLoader() {
     }}>
       <div style={{
         width: 32, height: 32, borderRadius: '50%',
-        border: '3px solid #e5e7eb',
-        borderTopColor: '#3b82f6',
+        border: '3px solid #f1ebe7',
+        borderTopColor: '#c25100',
         animation: 'spin 0.6s linear infinite',
       }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
@@ -175,23 +177,17 @@ const DATE_LOCALE = {
   },
 };
 
+ConfigProvider.config({
+  holderRender: (children) => <ConfigProvider locale={DATE_LOCALE} theme={antdTheme}>{children}</ConfigProvider>,
+});
+
 function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ConfigProvider
           locale={DATE_LOCALE}
-          theme={{
-            token: {
-              colorPrimary: '#3b82f6',
-              borderRadius: 8,
-              colorSuccess: '#10b981',
-              colorWarning: '#f59e0b',
-              colorError: '#ef4444',
-              colorInfo: '#3b82f6',
-              fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
-            },
-          }}
+          theme={antdTheme}
         >
           {/* AuthProvider wraps everything so any component can call useAuth() */}
           <AuthProvider>

@@ -560,7 +560,7 @@ const LeadDetails = () => {
       <Card style={{ marginBottom: 16 }} styles={{ body: { padding: 16 } }}>
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 14, alignItems: 'center', minWidth: 260 }}>
-            <Avatar size={56} style={{ background: '#e0ecff', color: '#1d4ed8', fontWeight: 700, fontSize: 20 }}>
+            <Avatar size={56} style={{ background: '#ffe2ca', color: '#9a3f00', fontWeight: 700, fontSize: 20 }}>
               {(lead?.full_name || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}
             </Avatar>
             <div>
@@ -574,7 +574,7 @@ const LeadDetails = () => {
           <Space direction="vertical" align="end" size={6}>
             <Space wrap>
               <Tag color={STATUS_COLOR_MAP?.[lead?.status] || 'blue'} style={{ fontSize: 13, padding: '2px 10px' }}>{lead?.status}</Tag>
-              <Button type="primary" icon={<PhoneOutlined />} href={`tel:${lead?.phone}`} style={{ background: '#15803d', borderColor: '#15803d' }}>
+              <Button type="primary" icon={<PhoneOutlined />} href={`tel:${lead?.phone}`} style={{ background: '#15803d', borderColor: '#15803d', color: '#fff' }}>
                 Click to call
               </Button>
               <Button type="primary" icon={<NavCalendar />} onClick={() => { setScheduleDate(parseDate(lead?.follow_up_date) || null); setScheduleOpen(true); }}>
@@ -586,7 +586,7 @@ const LeadDetails = () => {
             </span>
           </Space>
         </div>
-        <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', marginTop: 12, color: '#374151' }}>
+        <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', marginTop: 12, color: '#4a3b32' }}>
           <span><PhoneOutlined /> <b>Phone</b> {lead?.phone || '—'}</span>
           <span><MailOutlined /> <b>Email</b> {lead?.email || '—'}</span>
           <span><b>Source</b> {lead?.source || '—'}</span>
@@ -630,13 +630,13 @@ const LeadDetails = () => {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 12px', marginBottom: 2,
                     border: 'none', borderRadius: 8, cursor: 'pointer', textAlign: 'left', fontSize: 14,
-                    background: active ? '#e6f0ff' : 'transparent', color: active ? '#1d4ed8' : '#374151', fontWeight: active ? 600 : 400,
+                    background: active ? '#ffe9d8' : 'transparent', color: active ? '#9a3f00' : '#4a3b32', fontWeight: active ? 600 : 400,
                   }}
                 >
                   {it.icon}
                   <span style={{ flex: 1 }}>{it.label}</span>
                   {it.count !== null && (
-                    <span style={{ background: '#f1f5f9', color: '#475569', borderRadius: 10, padding: '0 8px', fontSize: 12 }}>{it.count}</span>
+                    <span style={{ background: '#faf7f5', color: '#5b4a40', borderRadius: 10, padding: '0 8px', fontSize: 12 }}>{it.count}</span>
                   )}
                 </button>
               );
@@ -953,7 +953,7 @@ const LeadDetails = () => {
               {/* ── Note type toggle ─────────────────────────────────────── */}
               <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
                 {[
-                  { key: 'manual', label: '📝 Manual Note', color: '#1890ff' },
+                  { key: 'manual', label: '📝 Manual Note', color: '#c25100' },
                   { key: 'call',   label: '📞 Call Note',   color: '#fa8c16' },
                 ].map(({ key, label, color }) => (
                   <Button
@@ -1119,7 +1119,7 @@ const LeadDetails = () => {
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                         {noteImages.map(img => (
                           <div key={img.uid} style={{ position: 'relative', width: 72, height: 72 }}>
-                            <img src={img.preview} alt="attachment preview" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 6, border: '1px solid #e5e7eb' }} />
+                            <img src={img.preview} alt="attachment preview" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 6, border: '1px solid #f1ebe7' }} />
                             <button
                               type="button" aria-label="Remove image" onClick={() => removeNoteImage(img.uid)}
                               style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', cursor: 'pointer', lineHeight: '20px', padding: 0 }}
@@ -1540,7 +1540,7 @@ const LeadDetails = () => {
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
                       <span>ML Score (70%)</span><span style={{ fontWeight: 600 }}>{lead.ml_score?.toFixed(1)}</span>
                     </div>
-                    <Progress percent={lead.ml_score} strokeColor="#1890ff" showInfo={false} size="small" />
+                    <Progress percent={lead.ml_score} strokeColor="#c25100" showInfo={false} size="small" />
                   </div>
                 )}
                 {lead?.rule_score != null && (
@@ -1548,7 +1548,7 @@ const LeadDetails = () => {
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
                       <span>Rule Score (30%)</span><span style={{ fontWeight: 600 }}>{lead.rule_score?.toFixed(1)}</span>
                     </div>
-                    <Progress percent={lead.rule_score} strokeColor="#722ed1" showInfo={false} size="small" />
+                    <Progress percent={lead.rule_score} strokeColor="#8a4b2a" showInfo={false} size="small" />
                   </div>
                 )}
               </div>
@@ -1667,7 +1667,7 @@ const LeadDetails = () => {
         okButtonProps={{ disabled: !scheduleDate, loading: updateLeadMutation.isPending }}
         onOk={() => { updateLeadMutation.mutate({ follow_up_date: scheduleDate.toISOString() }); setScheduleOpen(false); }}
       >
-        <p style={{ color: '#6b7280' }}>This sets the lead's follow-up date, so it shows in Today's Follow-ups and reminders.</p>
+        <p style={{ color: '#75655c' }}>This sets the lead's follow-up date, so it shows in Today's Follow-ups and reminders.</p>
         <DatePicker showTime={{ format: 'hh:mm A', use12Hours: true }} format="DD/MM/YYYY, hh:mm A" value={scheduleDate}
           onChange={setScheduleDate} style={{ width: '100%' }} />
       </Modal>

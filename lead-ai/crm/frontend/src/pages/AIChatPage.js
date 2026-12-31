@@ -142,7 +142,7 @@ function ChatPanel() {
   const activeSession = sessions.find(s => s.id === activeSessionId);
 
   return (
-    <Row gutter={16} style={{ height: 'calc(100vh - 220px)', minHeight: 500 }}>
+    <Row gutter={16} style={{ height: 'calc(100vh - 290px)', minHeight: 420 }}>
       {/* Sessions sidebar */}
       <Col span={6} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
         <div style={{ marginBottom: 12 }}>
@@ -177,7 +177,7 @@ function ChatPanel() {
                 onClick={() => setActiveSessionId(s.id)}
                 style={{
                   cursor: 'pointer', padding: '8px 10px', borderRadius: 6,
-                  background: activeSessionId === s.id ? '#e6f4ff' : 'transparent',
+                  background: activeSessionId === s.id ? '#fff1e5' : 'transparent',
                   marginBottom: 4,
                 }}
                 actions={[
@@ -231,7 +231,7 @@ function ChatPanel() {
                   <div
                     style={{
                       maxWidth: '75%',
-                      background: m.role === 'user' ? '#1677ff' : '#f5f5f5',
+                      background: m.role === 'user' ? '#c25100' : '#f5f5f5',
                       color: m.role === 'user' ? '#fff' : '#262626',
                       borderRadius: 10,
                       padding: '8px 12px',

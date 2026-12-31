@@ -7,7 +7,7 @@ import { downloadBoardPng, downloadBoardPdf } from '../utils/vacancyExport';
 
 const GREEN = '#16a34a';
 const YELLOW = '#facc15';
-const NAVY = '#0b3d91';
+const BROWN = '#7a3300';
 
 const errText = (e, fallback) => e?.response?.data?.detail || fallback;
 
@@ -53,7 +53,7 @@ function EditableTitle({ value, onSave, placeholder = 'Click to edit', className
     <Tooltip title={placeholder}>
       <div onClick={() => setEditing(true)} style={{ cursor: 'text', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
         <span className={value ? className : `${className} vb-placeholder`}>{value || placeholder}</span>
-        <EditOutlined style={{ color: '#64748b', fontSize: 14 }} />
+        <EditOutlined style={{ color: '#75655c', fontSize: 14 }} />
       </div>
     </Tooltip>
   );
@@ -294,14 +294,14 @@ const CSS = `
 .vb-top { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
 .vb-logo { height: 84px; width:auto; mix-blend-mode: multiply; flex: 0 0 auto; }
 .vb-banner { flex: 1 1 360px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
-  background: linear-gradient(135deg, ${NAVY}, #1d5fc4); border-radius: 18px 18px 18px 44px; padding: 16px 32px; color:#fff; }
-.vb-title { font-size: clamp(20px, 2.6vw, 30px); font-weight: 800; line-height: 1.2; color:${NAVY}; }
+  background: linear-gradient(135deg, ${BROWN}, #c25100); border-radius: 18px 18px 18px 44px; padding: 16px 32px; color:#fff; }
+.vb-title { font-size: clamp(20px, 2.6vw, 30px); font-weight: 800; line-height: 1.2; color:${BROWN}; }
 .vb-big { font-size: clamp(24px, 3.4vw, 38px); font-weight: 800; letter-spacing: .5px; line-height: 1.1; }
 .vb-yellow { color: ${YELLOW}; }
-.vb-doctor { font-size: clamp(15px, 1.8vw, 19px); font-weight: 600; color:#475569; }
-.vb-placeholder { color:#94a3b8; font-weight:500; font-style:italic; }
-.vb-tagline { display:flex; justify-content:center; align-items:center; gap:16px; flex-wrap:wrap; margin: 16px 0 20px; color:${NAVY}; font-weight:600; }
-.vb-tagline i { width:1px; height:18px; background:#94a3b8; }
+.vb-doctor { font-size: clamp(15px, 1.8vw, 19px); font-weight: 600; color:#5b4a40; }
+.vb-placeholder { color:#8c7d74; font-weight:500; font-style:italic; }
+.vb-tagline { display:flex; justify-content:center; align-items:center; gap:16px; flex-wrap:wrap; margin: 16px 0 20px; color:${BROWN}; font-weight:600; }
+.vb-tagline i { width:1px; height:18px; background:#8c7d74; }
 .vb-stats { display:flex; justify-content:center; align-items:center; gap:24px; margin-bottom: 18px; flex-wrap:wrap; }
 .vb-course { flex: 1 1 280px; max-width: 520px; text-align:right; }
 @media (max-width: 760px) { .vb-course { text-align:center; max-width:none; } }
@@ -309,31 +309,31 @@ const CSS = `
 .vb-stat-num { font-size: 52px; font-weight: 800; line-height: 1; }
 .vb-stat-label { font-size: 18px; font-weight: 800; letter-spacing:.5px; }
 .vb-capacity { max-width: 900px; margin: 0 auto 18px; }
-.vb-capacity-head { display:flex; justify-content:space-between; font-weight:700; color:${NAVY}; margin-bottom:6px; }
-.vb-bar { height: 12px; border-radius: 999px; background:#e5e7eb; overflow:hidden; }
+.vb-capacity-head { display:flex; justify-content:space-between; font-weight:700; color:${BROWN}; margin-bottom:6px; }
+.vb-bar { height: 12px; border-radius: 999px; background:#f1ebe7; overflow:hidden; }
 .vb-bar-fill { height:100%; border-radius:999px; background: linear-gradient(90deg, #22c55e, ${GREEN}); transition: width .35s ease; }
-.vb-legend { display:flex; gap:22px; align-items:center; margin-top:10px; font-weight:600; color:${NAVY}; flex-wrap:wrap; }
+.vb-legend { display:flex; gap:22px; align-items:center; margin-top:10px; font-weight:600; color:${BROWN}; flex-wrap:wrap; }
 .vb-legend i { display:inline-block; width:18px; height:18px; border-radius:5px; vertical-align:-3px; margin-right:6px; }
-.vb-hint { margin-left:auto; font-weight:500; color:#64748b; font-size:13px; }
-.vb-grid-wrap { background:#fff; border-radius:18px; padding:18px; box-shadow:0 6px 22px rgba(15,23,42,.08); }
+.vb-hint { margin-left:auto; font-weight:500; color:#75655c; font-size:13px; }
+.vb-grid-wrap { background:#fff; border-radius:18px; padding:18px; box-shadow:0 6px 22px rgba(60,35,20,.08); }
 .vb-grid { display:grid; grid-template-columns: repeat(10, 1fr); gap: 12px; }
 @media (max-width: 760px) { .vb-grid { grid-template-columns: repeat(5, 1fr); } }
 .vb-seat { appearance:none; border:0; cursor:pointer; height: 62px; border-radius:12px; font-size:20px; font-weight:700;
   transition: background .2s ease, color .2s ease, transform .12s ease, box-shadow .2s ease; box-shadow: 0 3px 8px rgba(0,0,0,.14); }
 .vb-seat:hover { transform: translateY(-2px); }
 .vb-seat:active { transform: scale(.92); }
-.vb-seat:focus-visible { outline: 3px solid ${NAVY}; outline-offset: 2px; }
+.vb-seat:focus-visible { outline: 3px solid ${BROWN}; outline-offset: 2px; }
 .vb-seat.is-enrolled { background: linear-gradient(180deg, #22c55e, ${GREEN}); color:#fff; }
 .vb-seat.is-available { background: linear-gradient(180deg, #fde047, ${YELLOW}); color:#713f12; }
 .vb-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; margin-bottom:14px; border-radius:12px;
-  background:#f1f5f9; border:1px solid transparent; position:sticky; top:0; z-index:5; }
+  background:#faf7f5; border:1px solid transparent; position:sticky; top:0; z-index:5; }
 .vb-actions.is-dirty { background:#fffbeb; border-color:#fcd34d; }
 .vb-unsaved { font-weight:700; color:#92400e; display:inline-flex; align-items:center; gap:8px; margin-right:6px; }
 .vb-unsaved i { width:10px; height:10px; border-radius:50%; background:#f59e0b; display:inline-block; }
 .vb-saved { color:#15803d; font-weight:600; }
 .vb-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#f59e0b; vertical-align:middle; }
-.vb-toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:16px; color:#475569; }
-.vb-meta { margin-left:auto; font-size:13px; color:#94a3b8; }
+.vb-toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:16px; color:#5b4a40; }
+.vb-meta { margin-left:auto; font-size:13px; color:#8c7d74; }
 `;
 
 export default VacancyBoardPage;

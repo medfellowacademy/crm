@@ -60,8 +60,8 @@ export default function PayEmiModal({ target, onClose, onDone }) {
       destroyOnClose
     >
       {target && (
-        <div style={{ marginBottom: 12, color: '#6b7280' }}>
-          Scheduled <b style={{ color: '#111827' }}>{fmt(target.amount)}</b>
+        <div style={{ marginBottom: 12, color: '#75655c' }}>
+          Scheduled <b style={{ color: '#271a13' }}>{fmt(target.amount)}</b>
           {target.dueDate ? <> · due {dayjs(target.dueDate).format('DD/MM/YYYY')}</> : null}
         </div>
       )}

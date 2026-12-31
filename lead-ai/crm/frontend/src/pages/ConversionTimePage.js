@@ -17,7 +17,7 @@ const SPEED_PALETTE = [
 ];
 
 const speedColor = (avgDays, globalAvg) => {
-  if (avgDays == null) return '#9ca3af';
+  if (avgDays == null) return '#8c7d74';
   if (avgDays <= globalAvg * 0.6) return '#10b981';
   if (avgDays <= globalAvg * 0.85) return '#34d399';
   if (avgDays <= globalAvg) return '#fbbf24';
@@ -34,7 +34,7 @@ const DaysTooltip = ({ active, payload, label, globalAvg }) => {
   return (
     <div style={{
       background: 'var(--bg-primary,#fff)',
-      border: '1px solid var(--border-color,#e5e7eb)',
+      border: '1px solid var(--border-color,#f1ebe7)',
       borderRadius: 8, padding: '10px 14px', fontSize: 13,
     }}>
       <div style={{ fontWeight: 700, marginBottom: 4 }}>{label}</div>
@@ -42,7 +42,7 @@ const DaysTooltip = ({ active, payload, label, globalAvg }) => {
         Avg: <strong>{fmtDays(val)}</strong>
       </div>
       {diff !== null && (
-        <div style={{ fontSize: 11, color: 'var(--text-tertiary,#9ca3af)', marginTop: 2 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-tertiary,#8c7d74)', marginTop: 2 }}>
           {diff > 0 ? `+${diff}% vs avg` : `${diff}% vs avg`}
         </div>
       )}
@@ -59,11 +59,11 @@ const KpiCard = ({ label, value, sub, accent }) => (
     borderLeft: `4px solid ${accent}`,
     padding: '14px 18px',
   }}>
-    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary,#9ca3af)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
+    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary,#8c7d74)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
       {label}
     </div>
     <div style={{ fontSize: 28, fontWeight: 800, color: accent, lineHeight: 1 }}>{value}</div>
-    {sub && <div style={{ fontSize: 12, color: 'var(--text-secondary,#6b7280)', marginTop: 4 }}>{sub}</div>}
+    {sub && <div style={{ fontSize: 12, color: 'var(--text-secondary,#75655c)', marginTop: 4 }}>{sub}</div>}
   </div>
 );
 
@@ -81,8 +81,8 @@ const DistributionChart = ({ data, globalAvg }) => (
       {globalAvg != null && (
         <ReferenceLine
           x={data.find(d => d.lo <= globalAvg && globalAvg <= d.hi)?.bucket}
-          stroke="#6366f1" strokeDasharray="4 3"
-          label={{ value: 'avg', position: 'top', fontSize: 10, fill: '#6366f1' }}
+          stroke="#8a4b2a" strokeDasharray="4 3"
+          label={{ value: 'avg', position: 'top', fontSize: 10, fill: '#8a4b2a' }}
         />
       )}
       <Bar dataKey="count" radius={[6, 6, 0, 0]}>
@@ -109,7 +109,7 @@ const BreakdownPanel = ({ rows, globalAvg, nameLabel }) => {
       render: (_, __, i) => (
         <span style={{
           fontWeight: 700, fontSize: 12,
-          color: i === 0 ? '#10b981' : i === 1 ? '#3b82f6' : i === 2 ? '#f59e0b' : '#9ca3af',
+          color: i === 0 ? '#10b981' : i === 1 ? '#c25100' : i === 2 ? '#f59e0b' : '#8c7d74',
         }}>
           {i + 1}
         </span>
@@ -198,9 +198,9 @@ const BreakdownPanel = ({ rows, globalAvg, nameLabel }) => {
           {globalAvg != null && (
             <ReferenceLine
               x={globalAvg}
-              stroke="#6366f1"
+              stroke="#8a4b2a"
               strokeDasharray="5 3"
-              label={{ value: `avg ${globalAvg}d`, position: 'insideTopRight', fontSize: 10, fill: '#6366f1' }}
+              label={{ value: `avg ${globalAvg}d`, position: 'insideTopRight', fontSize: 10, fill: '#8a4b2a' }}
             />
           )}
           <Tooltip content={<DaysTooltip globalAvg={globalAvg} />} />
@@ -291,7 +291,7 @@ const ConversionTimePage = () => {
           <h1 style={{ fontSize: 28, fontWeight: 800, margin: 0 }}>
             Time-to-Conversion Funnel
           </h1>
-          <p style={{ color: 'var(--text-secondary,#6b7280)', marginTop: 6, marginBottom: 0, fontSize: 14 }}>
+          <p style={{ color: 'var(--text-secondary,#75655c)', marginTop: 6, marginBottom: 0, fontSize: 14 }}>
             How long does it take a lead to move from <strong>Fresh → Enrolled</strong>?
             Broken down by counselor, course, and country.
           </p>
@@ -311,8 +311,8 @@ const ConversionTimePage = () => {
       {IS_TEAM_SCOPED && (
         <div style={{
           marginBottom: 16, padding: '8px 14px', borderRadius: 8, fontSize: 13,
-          background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)',
-          color: 'var(--text-secondary,#4b5563)',
+          background: 'rgba(217,95,0,0.08)', border: '1px solid rgba(217,95,0,0.25)',
+          color: 'var(--text-secondary,#5b4a40)',
         }}>
           Showing your team only — leads owned by people in your reporting line.
         </div>
@@ -324,13 +324,13 @@ const ConversionTimePage = () => {
           label="Avg Conversion Time"
           value={fmtDays(overall?.avg_days)}
           sub={`across ${overall?.count ?? 0} enrolled leads`}
-          accent="#6366f1"
+          accent="#8a4b2a"
         />
         <KpiCard
           label="Median"
           value={fmtDays(overall?.median_days)}
           sub="50th percentile"
-          accent="#3b82f6"
+          accent="#c25100"
         />
         <KpiCard
           label="Fastest Ever"
@@ -354,7 +354,7 @@ const ConversionTimePage = () => {
           label="75th Percentile"
           value={fmtDays(overall?.p75_days)}
           sub="slowest quarter"
-          accent="#8b5cf6"
+          accent="#8a4b2a"
         />
       </div>
 
@@ -364,12 +364,12 @@ const ConversionTimePage = () => {
         borderRadius: 16,
         padding: '20px 24px',
         marginBottom: 28,
-        border: '1px solid var(--border-color,#e5e7eb)',
+        border: '1px solid var(--border-color,#f1ebe7)',
       }}>
         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>
           Conversion Time Distribution
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary,#9ca3af)', marginBottom: 16 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary,#8c7d74)', marginBottom: 16 }}>
           How many enrolled leads converted within each time window
         </div>
         <DistributionChart data={distribution ?? []} globalAvg={globalAvg} />
@@ -380,12 +380,12 @@ const ConversionTimePage = () => {
         background: 'var(--bg-secondary,#f9fafb)',
         borderRadius: 16,
         padding: '20px 24px',
-        border: '1px solid var(--border-color,#e5e7eb)',
+        border: '1px solid var(--border-color,#f1ebe7)',
       }}>
         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>
           Breakdown
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary,#9ca3af)', marginBottom: 16 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary,#8c7d74)', marginBottom: 16 }}>
           Sorted fastest → slowest. The dashed line marks the overall average ({fmtDays(globalAvg)}).
         </div>
         <Tabs

@@ -10,7 +10,7 @@ import { Globe, Share2, Target, TrendingUp } from 'lucide-react';
 import { sourceAnalyticsAPI, leadsAPI, sheetsAPI } from '../../api/api';
 
 const { Text, Title } = Typography;
-const PALETTE = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6'];
+const PALETTE = ['#8a4b2a', '#10b981', '#f59e0b', '#ef4444', '#c25100', '#8a4b2a', '#ec4899', '#4d7c5a'];
 
 const KpiCard = ({ title, value, sub, icon: Icon, color }) => (
   <Card style={{ borderRadius: 12 }}>
@@ -86,7 +86,7 @@ const MarketingDashboard = () => {
 
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={24} sm={12} lg={6}>
-          <KpiCard title="Total Leads" value={(summary.total_leads || 0).toLocaleString()} icon={Target} color="#3b82f6" />
+          <KpiCard title="Total Leads" value={(summary.total_leads || 0).toLocaleString()} icon={Target} color="#c25100" />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <KpiCard
@@ -99,7 +99,7 @@ const MarketingDashboard = () => {
           <KpiCard
             title="Website Leads" value={websiteLeads.length}
             sub={`${websiteLeads.filter(l => !l.assigned_to).length} unassigned`}
-            icon={Globe} color="#8b5cf6"
+            icon={Globe} color="#8a4b2a"
           />
         </Col>
         <Col xs={24} sm={12} lg={6}>

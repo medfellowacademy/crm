@@ -357,7 +357,7 @@ function TeamAttendance() {
       render: (d, r) => (
         <Tooltip title={r.isFestival ? r.festivalName : undefined}>
           <span style={{
-            color: r.isFestival ? '#c41d7f' : r.isSunday ? '#722ed1' : undefined,
+            color: r.isFestival ? '#c41d7f' : r.isSunday ? '#8a4b2a' : undefined,
             fontWeight: (r.isFestival || r.isSunday) ? 600 : undefined,
           }}>
             {dayjs(d).format('DD/MM/YYYY (ddd)')}
@@ -1113,7 +1113,7 @@ function AttendanceReport() {
       title: 'Date', dataIndex: 'date', key: 'date', width: 120,
       render: (d, r) => (
         <Tooltip title={r.isFestival ? r.festivalName : undefined}>
-          <span style={{ color: r.isFestival ? '#c41d7f' : r.isSunday ? '#722ed1' : undefined }}>
+          <span style={{ color: r.isFestival ? '#c41d7f' : r.isSunday ? '#8a4b2a' : undefined }}>
             {dayjs(d).format('DD/MM')}
           </span>
         </Tooltip>
@@ -1121,7 +1121,7 @@ function AttendanceReport() {
     },
     {
       title: 'Day', dataIndex: 'dayName', key: 'dayName', width: 60,
-      render: (d, r) => <span style={{ color: r.isFestival ? '#c41d7f' : r.isSunday ? '#722ed1' : undefined }}>{d}</span>,
+      render: (d, r) => <span style={{ color: r.isFestival ? '#c41d7f' : r.isSunday ? '#8a4b2a' : undefined }}>{d}</span>,
     },
     {
       title: 'Status', dataIndex: 'status', key: 'status', width: 160,
@@ -1228,9 +1228,9 @@ function AttendanceReport() {
       {/* ── Summary stats ── */}
       <Row gutter={12} style={{ marginBottom: 16 }}>
         {[
-          { label: 'Total Days',       value: summary.working,                           color: '#1890ff' },
+          { label: 'Total Days',       value: summary.working,                           color: '#c25100' },
           { label: 'Days Came',        value: summary.present + summary.late + summary.leftEarly + summary.lateLeftEarly, color: '#52c41a' },
-          { label: 'Week Offs (Sun)',  value: summary.weekOffs,                          color: '#722ed1' },
+          { label: 'Week Offs (Sun)',  value: summary.weekOffs,                          color: '#8a4b2a' },
           { label: 'Festivals (paid)', value: summary.festivalDays,                      color: '#c41d7f' },
           { label: 'Late',             value: summary.late,                              color: '#fa8c16' },
           { label: 'Left Early',       value: summary.leftEarly + summary.lateLeftEarly, color: '#fadb14' },
@@ -1369,9 +1369,9 @@ function AttendanceReport() {
                   </Card>
                 </Col>
                 <Col xs={12} sm={6} style={{ marginBottom: 8 }}>
-                  <Card size="small" bodyStyle={{ padding: '12px 16px', background: '#e6f7ff', borderColor: '#91d5ff' }}>
+                  <Card size="small" bodyStyle={{ padding: '12px 16px', background: '#fff1e5', borderColor: '#ffcfa3' }}>
                     <div style={{ fontSize: 11, color: '#8c8c8c' }}>Payable Days (came + Sun + festival)</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: '#1890ff' }}>{summary.attended}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: '#c25100' }}>{summary.attended}</div>
                     <div style={{ fontSize: 11, color: '#8c8c8c' }}>
                       {summary.attended - summary.weekOffs - summary.festivalDays} came + {summary.weekOffs} Sun
                       {summary.festivalDays > 0 && ` + ${summary.festivalDays} festival`}
@@ -1397,9 +1397,9 @@ function AttendanceReport() {
 
               <Row gutter={12}>
                 <Col xs={24} sm={8} style={{ marginBottom: 8 }}>
-                  <Card size="small" bodyStyle={{ padding: '14px 16px', background: '#f9f0ff', borderColor: '#d3adf7' }}>
+                  <Card size="small" bodyStyle={{ padding: '14px 16px', background: '#f6ece6', borderColor: '#e3c9ba' }}>
                     <div style={{ fontSize: 11, color: '#8c8c8c' }}>Per Day Rate</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: '#722ed1' }}>{fmtINR(salaryCalc.perDay)}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: '#8a4b2a' }}>{fmtINR(salaryCalc.perDay)}</div>
                     <div style={{ fontSize: 11, color: '#8c8c8c' }}>gross ÷ {salaryCalc.monthDays} days in the month</div>
                   </Card>
                 </Col>
@@ -1432,11 +1432,11 @@ function AttendanceReport() {
               <Divider orientation="left" style={{ margin: '16px 0 12px', fontSize: 13 }}>Leave Balance</Divider>
               <Row gutter={12} style={{ marginBottom: 12 }} align="middle">
                 <Col xs={24} sm={14}>
-                  <div style={{ background: '#f0f5ff', border: '1px solid #adc6ff', borderRadius: 8, padding: '12px 16px', fontSize: 13 }}>
+                  <div style={{ background: '#fff1e5', border: '1px solid #ffcfa3', borderRadius: 8, padding: '12px 16px', fontSize: 13 }}>
                     <Space size={16} wrap>
                       <span>Opening: <b>{leaveCalc.opening}</b></span>
                       <span>+ Accrued: <b>1</b></span>
-                      <span>= Available: <b style={{ color: '#1890ff' }}>{leaveCalc.available}</b></span>
+                      <span>= Available: <b style={{ color: '#c25100' }}>{leaveCalc.available}</b></span>
                       {leaveCalc.payoutDays > 0 && (
                         <span style={{ color: '#389e0d', fontWeight: 600 }}>
                           ⚠ {leaveCalc.payoutDays} day(s) encashed ({fmtINR(salaryCalc.leavePayoutAmt)})

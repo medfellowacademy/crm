@@ -6,7 +6,7 @@ import {
   Descriptions, Badge, Progress, Tabs, Alert, Result,
 } from 'antd';
 import {
-  DollarSign, Users, TrendingUp, FileText, Upload as UploadIcon,
+  Upload as UploadIcon,
   Eye, CheckCircle, Clock, AlertCircle, AlertTriangle,
 } from 'lucide-react';
 import {
@@ -25,7 +25,7 @@ import InvoicesTab from '../components/payments/InvoicesTab';
 import { PaymentActivity } from '../components/payments/PaymentComments';
 import EnrollmentModal from '../components/leads/EnrollmentModal';
 import { useAuth } from '../context/AuthContext';
-import { fmtBoth as fmt, safeParse, financeFor, instalmentLabel, PAYMENT_STATUS_CONFIG } from '../utils/finance';
+import { fmt as fmtInr, fmtBoth as fmt, USD_TO_INR, safeParse, financeFor, instalmentLabel, PAYMENT_STATUS_CONFIG } from '../utils/finance';
 
 const { Text, Title } = Typography;
 
@@ -68,26 +68,26 @@ const ExpandedRow = ({ lead, onUpload, uploading, onMarkPaid }) => {
             <Descriptions.Item label="Registration received">
               {fmt(reg)}
               {regPayments.length > 1 && (
-                <span style={{ marginLeft: 8, fontSize: 12, color: '#6b7280' }}>
+                <span style={{ marginLeft: 8, fontSize: 12, color: '#75655c' }}>
                   ({regPayments.length} payments)
                 </span>
               )}
             </Descriptions.Item>
             <Descriptions.Item label="Instalments received">{fmt(emiPaid)}</Descriptions.Item>
             <Descriptions.Item label="Total received">
-              <Text strong style={{ color: '#2563eb' }}>{fmt(collected)}</Text>
+              <Text strong style={{ color: '#c25100' }}>{fmt(collected)}</Text>
             </Descriptions.Item>
             <Descriptions.Item label="Scheduled to come">{fmt(scheduledPending)}</Descriptions.Item>
             {unscheduled > 0.5 && (
               <Descriptions.Item label="Not scheduled">
                 <Text strong style={{ color: '#d97706' }}>{fmt(unscheduled)}</Text>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>in no instalment, so no due date — use Edit Payment</div>
+                <div style={{ fontSize: 11, color: '#75655c' }}>in no instalment, so no due date — use Edit Payment</div>
               </Descriptions.Item>
             )}
             {overScheduled > 0.5 && (
               <Descriptions.Item label="Over-scheduled">
                 <Text strong style={{ color: '#dc2626' }}>{fmt(overScheduled)}</Text>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>received + scheduled is more than the fee</div>
+                <div style={{ fontSize: 11, color: '#75655c' }}>received + scheduled is more than the fee</div>
               </Descriptions.Item>
             )}
             <Descriptions.Item label="Remaining to collect">
@@ -107,7 +107,7 @@ const ExpandedRow = ({ lead, onUpload, uploading, onMarkPaid }) => {
             )}
           </Descriptions>
           <Progress
-            percent={pct} strokeColor={pct === 100 ? '#10b981' : '#3b82f6'}
+            percent={pct} strokeColor={pct === 100 ? '#10b981' : '#c25100'}
             style={{ marginTop: 12 }}
             format={p => `${p}% collected`}
           />
@@ -117,7 +117,7 @@ const ExpandedRow = ({ lead, onUpload, uploading, onMarkPaid }) => {
               {regPayments.map((p, i) => (
                 <div key={i} style={{
                   display: 'flex', justifyContent: 'space-between',
-                  padding: '4px 0', borderBottom: '1px solid #e5e7eb', fontSize: 13,
+                  padding: '4px 0', borderBottom: '1px solid #f1ebe7', fontSize: 13,
                 }}>
                   <span>{p.date ? dayjs(p.date).format('DD/MM/YYYY') : `Payment ${i + 1}`}</span>
                   <Text strong>{fmt(p.amount)}</Text>
@@ -137,18 +137,18 @@ const ExpandedRow = ({ lead, onUpload, uploading, onMarkPaid }) => {
               return (
                 <div key={i} style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  padding: '6px 8px', borderBottom: '1px solid #e5e7eb',
+                  padding: '6px 8px', borderBottom: '1px solid #f1ebe7',
                   background: isOverdue ? '#fef2f2' : 'transparent',
                   borderRadius: 4,
                 }}>
                   <span style={{ fontSize: 13 }}>
                     <b>{instalmentLabel(emis, i)}</b>
-                    <div style={{ fontSize: 12, color: '#6b7280' }}>{emi.date ? dayjs(emi.date).format('DD/MM/YYYY') : 'No due date'}</div>
+                    <div style={{ fontSize: 12, color: '#75655c' }}>{emi.date ? dayjs(emi.date).format('DD/MM/YYYY') : 'No due date'}</div>
                   </span>
                   <Text strong style={{ fontSize: 13 }}>
                     {fmt(emi.status === 'paid' && emi.paid_amount != null ? emi.paid_amount : emi.amount)}
                     {emi.status === 'paid' && emi.paid_amount != null && Number(emi.paid_amount) !== Number(emi.amount) && (
-                      <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 400 }}>of {fmt(emi.amount)}</div>
+                      <div style={{ fontSize: 11, color: '#75655c', fontWeight: 400 }}>of {fmt(emi.amount)}</div>
                     )}
                   </Text>
                   {isOverdue
@@ -412,8 +412,8 @@ const PaymentsPage = () => {
       render: (t, r) => (
         <div>
           <div style={{ fontWeight: 600 }}>{t}{r.course_count > 1 && <Tag color="purple" style={{ marginLeft: 6 }}>{r.course_count} courses</Tag>}</div>
-          <div style={{ fontSize: 12, color: '#6b7280' }}>{r.phone}</div>
-          {r.email && <div style={{ fontSize: 11, color: '#9ca3af' }}>{r.email}</div>}
+          <div style={{ fontSize: 12, color: '#75655c' }}>{r.phone}</div>
+          {r.email && <div style={{ fontSize: 11, color: '#8c7d74' }}>{r.email}</div>}
         </div>
       ),
     },
@@ -431,6 +431,7 @@ const PaymentsPage = () => {
     },
     {
       title: 'Total Fee',
+      width: 130,
       dataIndex: 'actual_revenue',
       key: 'actual_revenue',
       render: v => Number(v) ? <Text strong style={{ color: '#059669' }}>{fmt(Number(v))}</Text> : <Tag color="warning">Fee missing</Tag>,
@@ -441,10 +442,10 @@ const PaymentsPage = () => {
       title: 'Registration',
       dataIndex: 'registration_fees',
       key: 'registration_fees',
-      render: v => Number(v) ? <Text style={{ color: '#2563eb' }}>{fmt(Number(v))}</Text> : <Text type="secondary">—</Text>,
+      render: v => Number(v) ? <Text style={{ color: '#c25100' }}>{fmt(Number(v))}</Text> : <Text type="secondary">—</Text>,
     },
     {
-      title: 'Balance Due',
+      title: 'Balance Due', width: 130,
       key: 'balance',
       render: (_, r) => {
         const { balance, overdueAmount, regPendingAmount, unscheduled } = financeFor(r);
@@ -497,7 +498,7 @@ const PaymentsPage = () => {
         return (
           <Space size={4}>
             <Tooltip title={hasReceipt ? 'Receipt uploaded' : 'No receipt'}>
-              <FilePdfOutlined style={{ color: hasReceipt ? '#10b981' : '#d1d5db', fontSize: 16 }} />
+              <FilePdfOutlined style={{ color: hasReceipt ? '#10b981' : '#f1ebe7', fontSize: 16 }} />
             </Tooltip>
             {docCount > 0 && <Tag>{docCount} doc{docCount > 1 ? 's' : ''}</Tag>}
           </Space>
@@ -557,21 +558,15 @@ const PaymentsPage = () => {
     },
   ];
 
+  const fmtUsd = (v) => `$${Math.round(Number(v || 0) / USD_TO_INR).toLocaleString('en-US')}`;
   const cards = [
-    { label: 'Total Fees (booked)', value: fmt(totalRevenue),   sub: 'fees of the enrolled students',          bg: 'linear-gradient(135deg,#10b981,#059669)', Icon: DollarSign },
-    { label: 'Received',            value: fmt(totalCollected), sub: `${collectionRate}% of fees`,             bg: 'linear-gradient(135deg,#8b5cf6,#7c3aed)', Icon: TrendingUp },
-    { label: 'Remaining to collect', value: fmt(totalBalance),
-      sub: `${fmt(totalScheduled)} scheduled · ${fmt(totalUnscheduled)} not scheduled`,                         bg: 'linear-gradient(135deg,#f59e0b,#d97706)', Icon: FileText },
-    {
-      label: 'Overdue EMI', value: fmt(totalOverdue),
-      sub: overdueCount > 0 ? `${overdueCount} lead${overdueCount > 1 ? 's' : ''}` : 'all on time',
-      bg: totalOverdue > 0 ? 'linear-gradient(135deg,#ef4444,#dc2626)' : 'linear-gradient(135deg,#9ca3af,#6b7280)',
-      Icon: AlertTriangle,
-    },
-    { label: 'Registration pending', value: fmt(totalRegPending),
-      sub: regPendingCount > 0 ? `${regPendingCount} lead${regPendingCount > 1 ? 's' : ''} · to collect` : 'none pending',
-      bg: totalRegPending > 0 ? 'linear-gradient(135deg,#fa8c16,#d46b08)' : 'linear-gradient(135deg,#9ca3af,#6b7280)', Icon: AlertTriangle },
-    { label: 'Total Enrolled', value: filtered.length, bg: 'linear-gradient(135deg,#3b82f6,#2563eb)', Icon: Users },
+    { label: 'Total fees booked', value: totalRevenue, sub: `${filtered.length} enrolled students`, tone: 'is-main' },
+    { label: 'Received', value: totalCollected, sub: `${collectionRate}% of the fees`, tone: 'is-soft' },
+    { label: 'Remaining to collect', value: totalBalance, sub: `${fmtInr(totalScheduled)} scheduled, ${fmtInr(totalUnscheduled)} not scheduled` },
+    { label: 'Overdue EMI', value: totalOverdue, tone: totalOverdue > 0 ? 'is-late' : '',
+      sub: overdueCount > 0 ? `${overdueCount} student${overdueCount > 1 ? 's' : ''}` : 'All on time' },
+    { label: 'Registration pending', value: totalRegPending,
+      sub: regPendingCount > 0 ? `${regPendingCount} student${regPendingCount > 1 ? 's' : ''} to collect from` : 'None pending' },
   ];
   const dq = overview?.data_quality || {};
 
@@ -615,7 +610,7 @@ const PaymentsPage = () => {
                 columns={columns}
                 dataSource={filtered.map(l => ({ ...l, key: l.lead_id || l.id }))}
                 pagination={{ pageSize: 15, showSizeChanger: true }}
-                scroll={{ x: 1200 }}
+                scroll={{ x: 1800 }}
                 rowClassName={r => financeFor(r).overdueAmount > 0 ? 'payments-row-overdue' : ''}
                 expandable={{
                   expandedRowRender: r => (
@@ -640,7 +635,7 @@ const PaymentsPage = () => {
   }
 
   return (
-    <div style={{ padding: '24px' }}>
+    <div>
       <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 4 }}>Enrolled Leads & Payments</h1>
@@ -697,21 +692,13 @@ const PaymentsPage = () => {
         />
       )}
 
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))',
-        gap: 16, marginBottom: 24,
-      }}>
-        {cards.map(({ label, value, sub, bg, Icon }) => (
-          <Card key={label} style={{ background: bg, color: 'white', borderRadius: 12, border: 'none' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-              <div>
-                <div style={{ fontSize: 12, opacity: 0.9, marginBottom: 8 }}>{label}</div>
-                <div style={{ fontSize: 22, fontWeight: 700 }}>{value}</div>
-                {sub && <div style={{ fontSize: 12, opacity: 0.9, marginTop: 4 }}>{sub}</div>}
-              </div>
-              <Icon size={32} opacity={0.3} />
-            </div>
-          </Card>
+      <div className="stats">
+        {cards.map(({ label, value, sub, tone }) => (
+          <div key={label} className={`stat ${tone || ''}`}>
+            <p>{label}</p>
+            <b>{fmtInr(value)}<span className="also">{fmtUsd(value)}</span></b>
+            <p>{sub}</p>
+          </div>
         ))}
       </div>
 

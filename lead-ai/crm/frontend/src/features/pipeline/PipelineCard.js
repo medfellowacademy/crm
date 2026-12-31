@@ -17,21 +17,21 @@ export function CardBody({ card, stages, onOpen, onMove, dragging = false }) {
   return (
     <div style={{
       background: 'var(--bg-primary, #fff)',
-      borderTop: `1px solid ${card.overdue ? '#fecaca' : 'var(--border, #e5e7eb)'}`, borderRight: `1px solid ${card.overdue ? '#fecaca' : 'var(--border, #e5e7eb)'}`,
-      borderBottom: `1px solid ${card.overdue ? '#fecaca' : 'var(--border, #e5e7eb)'}`,
-      borderLeft: `3px solid ${card.overdue ? '#ef4444' : 'var(--border, #e5e7eb)'}`, borderRadius: 8, padding: '10px 12px',
+      borderTop: `1px solid ${card.overdue ? '#fecaca' : 'var(--border, #f1ebe7)'}`, borderRight: `1px solid ${card.overdue ? '#fecaca' : 'var(--border, #f1ebe7)'}`,
+      borderBottom: `1px solid ${card.overdue ? '#fecaca' : 'var(--border, #f1ebe7)'}`,
+      borderLeft: `3px solid ${card.overdue ? '#ef4444' : 'var(--border, #f1ebe7)'}`, borderRadius: 8, padding: '10px 12px',
       boxShadow: dragging ? '0 12px 28px rgba(0,0,0,.18)' : '0 1px 2px rgba(0,0,0,.04)', cursor: dragging ? 'grabbing' : 'grab',
     }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <button
             type="button" onPointerDown={stop} onClick={() => onOpen?.(card)}
-            style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: 'var(--text-primary, #111827)', display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            style={{ all: 'unset', cursor: 'pointer', fontWeight: 600, fontSize: 13, color: 'var(--text-primary, #271a13)', display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
             title="Open lead"
           >
             {card.name || 'Unknown lead'}
           </button>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary, #6b7280)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-tertiary, #75655c)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {[card.course, card.country].filter(Boolean).join(' · ') || card.email || card.phone || 'No details'}
           </div>
         </div>
@@ -54,11 +54,11 @@ export function CardBody({ card, stages, onOpen, onMove, dragging = false }) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
         <Tooltip title={card.owner || 'Unassigned'}>
-          <Avatar size={20} style={{ background: card.owner ? '#e0ecff' : '#f3f4f6', color: card.owner ? '#1d4ed8' : '#9ca3af', fontSize: 10, fontWeight: 700 }}>
+          <Avatar size={20} style={{ background: card.owner ? '#ffe2ca' : '#f3f4f6', color: card.owner ? '#9a3f00' : '#8c7d74', fontSize: 10, fontWeight: 700 }}>
             {card.owner ? initials(card.owner) : '–'}
           </Avatar>
         </Tooltip>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary, #6b7280)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 12, color: 'var(--text-secondary, #75655c)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {card.owner || 'Unassigned'}
         </span>
         <span onPointerDown={stop} style={{ display: 'inline-flex', gap: 2 }}>

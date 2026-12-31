@@ -21,7 +21,7 @@ const { Text } = Typography;
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const monthLabel = (ym) => dayjs(ym + '-01').format('MMM YYYY');
-const PALETTE = ['#1677ff', '#52c41a', '#faad14', '#eb2f96', '#722ed1', '#13c2c2', '#fa541c'];
+const PALETTE = ['#c25100', '#52c41a', '#faad14', '#eb2f96', '#8a4b2a', '#4d7c5a', '#fa541c'];
 const FINANCE_ROLES = ['Super Admin', 'Finance'];
 
 function GrowthTag({ pct, suffix }) {
@@ -384,7 +384,7 @@ const ConsolidatedReportsPage = () => {
                   <YAxis yAxisId="right" orientation="right" fontSize={12} />
                   <RTooltip formatter={(v, key) => (key === 'Revenue' ? inr(v) : v)} />
                   <Legend />
-                  <Bar yAxisId="left" dataKey="leads_in" name="Leads In" fill="#91caff" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="left" dataKey="leads_in" name="Leads In" fill="#ffc08c" radius={[4, 4, 0, 0]} />
                   <Bar yAxisId="left" dataKey="leads_closed" name="Leads Closed" fill="#52c41a" radius={[4, 4, 0, 0]} />
                   <Line yAxisId="right" type="monotone" dataKey="revenue" name="Revenue" stroke="#fa8c16" strokeWidth={2.5} dot={{ r: 3 }} />
                 </ComposedChart>

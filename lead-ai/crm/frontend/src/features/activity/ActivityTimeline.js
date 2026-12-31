@@ -58,9 +58,9 @@ const TYPE_CFG = {
     ),
   },
   call: {
-    color: '#3b82f6',
-    bg: '#eff6ff',
-    darkBg: '#1e3a5f',
+    color: '#c25100',
+    bg: '#fff1e5',
+    darkBg: '#5b2f12',
     label: 'Call',
     icon: (
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
@@ -81,9 +81,9 @@ const TYPE_CFG = {
     ),
   },
   note: {
-    color: '#8b5cf6',
-    bg: '#f5f3ff',
-    darkBg: '#2e1065',
+    color: '#8a4b2a',
+    bg: '#f6ece6',
+    darkBg: '#33200f',
     label: 'Note',
     icon: (
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
@@ -126,7 +126,7 @@ const cfgFor = (type) => TYPE_CFG[type] || TYPE_CFG.note;
 /* ─── WA tick component ───────────────────────────────────── */
 const WATick = ({ status }) => {
   if (status === 'read') {
-    return <span style={{ color: '#53bdeb', fontSize: '11px', fontWeight: 600 }}>✓✓</span>;
+    return <span style={{ color: '#d95f00', fontSize: '11px', fontWeight: 600 }}>✓✓</span>;
   }
   if (status === 'delivered') {
     return <span style={{ color: '#aaa', fontSize: '11px' }}>✓✓</span>;
@@ -178,7 +178,7 @@ const FilterPill = ({ id, label, count, active, color, onClick }) => (
     {label}
     {count > 0 && (
       <span style={{
-        background: active ? 'rgba(255,255,255,0.25)' : 'var(--bg-tertiary, #e5e7eb)',
+        background: active ? 'rgba(255,255,255,0.25)' : 'var(--bg-tertiary, #f1ebe7)',
         color: active ? '#fff' : 'var(--text-secondary)',
         borderRadius: '10px',
         padding: '0 6px',
@@ -306,12 +306,12 @@ const ActivityCard = ({ activity, index }) => {
               </span>
             )}
             {activity.type === 'whatsapp' && activity.direction === 'outbound' && (
-              <span style={{ fontSize: '10px', color: '#6b7280', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '4px', padding: '1px 5px' }}>
+              <span style={{ fontSize: '10px', color: '#75655c', background: '#f9fafb', border: '1px solid #f1ebe7', borderRadius: '4px', padding: '1px 5px' }}>
                 OUT
               </span>
             )}
             {activity.type === 'call' && activity.duration && (
-              <span style={{ fontSize: '11px', color: '#3b82f6', background: '#eff6ff', borderRadius: '4px', padding: '1px 6px', border: '1px solid #bfdbfe' }}>
+              <span style={{ fontSize: '11px', color: '#c25100', background: '#fff1e5', borderRadius: '4px', padding: '1px 6px', border: '1px solid #ffcfa3' }}>
                 ⏱ {activity.duration}
               </span>
             )}
@@ -352,7 +352,7 @@ const AISummaryBanner = ({ aiSummary }) => {
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       style={{
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        background: 'linear-gradient(135deg, #8a4b2a 0%, #8a4b2a 100%)',
         borderRadius: '12px',
         padding: '14px 16px',
         color: 'white',
@@ -484,7 +484,7 @@ const ActivityTimeline = ({ leadId }) => {
             label={f.label}
             count={f.id === 'all' ? allActivities.length : (counts[f.id] || 0)}
             active={activeFilter === f.id}
-            color={f.id === 'all' ? '#6366f1' : cfgFor(f.id).color}
+            color={f.id === 'all' ? '#8a4b2a' : cfgFor(f.id).color}
             onClick={setActiveFilter}
           />
         ))}

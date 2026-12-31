@@ -44,11 +44,11 @@ const CATEGORIES = [
 ];
 
 const CAT_COLORS = {
-  welcome:      { bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8' },
+  welcome:      { bg: '#fff1e5', border: '#ffcfa3', text: '#9a3f00' },
   follow_up:    { bg: '#fef3c7', border: '#fde68a', text: '#92400e' },
-  fee_reminder: { bg: '#fdf4ff', border: '#e9d5ff', text: '#6b21a8' },
+  fee_reminder: { bg: '#faf7f5', border: '#f3dfd2', text: '#6b3a1f' },
   enrollment:   { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46' },
-  custom:       { bg: '#f9fafb', border: '#e5e7eb', text: '#374151' },
+  custom:       { bg: '#f9fafb', border: '#f1ebe7', text: '#4a3b32' },
 };
 
 /* ─── helpers ───────────────────────────────────────────────── */
@@ -106,11 +106,11 @@ const TemplateCard = ({ tpl, selected, onClick }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 22 }}>{tpl.emoji}</span>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 13, color: '#111827', lineHeight: 1.3 }}>
+            <div style={{ fontWeight: 700, fontSize: 13, color: '#271a13', lineHeight: 1.3 }}>
               {tpl.name}
             </div>
             {tpl.description && (
-              <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
+              <div style={{ fontSize: 11, color: '#75655c', marginTop: 2 }}>
                 {tpl.description}
               </div>
             )}
@@ -191,7 +191,7 @@ const ComposePanel = ({ tpl, lead, onSent, onBack }) => {
       {tpl.variables.length > 0 && (
         <div style={{ marginBottom: 16 }}>
           <div style={{
-            fontSize: 11, fontWeight: 700, color: '#6b7280',
+            fontSize: 11, fontWeight: 700, color: '#75655c',
             textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8,
           }}>
             Variables
@@ -203,7 +203,7 @@ const ComposePanel = ({ tpl, lead, onSent, onBack }) => {
           }}>
             {tpl.variables.map((varName) => (
               <div key={varName}>
-                <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 3 }}>
+                <div style={{ fontSize: 11, color: '#8c7d74', marginBottom: 3 }}>
                   {`{{${varName}}}`}
                 </div>
                 <Input
@@ -226,7 +226,7 @@ const ComposePanel = ({ tpl, lead, onSent, onBack }) => {
       {/* live preview */}
       <div style={{ marginBottom: 16 }}>
         <div style={{
-          fontSize: 11, fontWeight: 700, color: '#6b7280',
+          fontSize: 11, fontWeight: 700, color: '#75655c',
           textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8,
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
@@ -262,7 +262,7 @@ const ComposePanel = ({ tpl, lead, onSent, onBack }) => {
         }}>
           {rendered}
         </div>
-        <div style={{ fontSize: 10, color: '#9ca3af', textAlign: 'right', marginTop: 4 }}>
+        <div style={{ fontSize: 10, color: '#8c7d74', textAlign: 'right', marginTop: 4 }}>
           {rendered.length} chars · sending to {lead?.whatsapp || lead?.phone || '—'}
         </div>
       </div>
@@ -367,7 +367,7 @@ const TemplateFormModal = ({ open, onClose, editing, onSaved }) => {
         </Form.Item>
         {detectedVars.length > 0 && (
           <div style={{ marginTop: -12, marginBottom: 16 }}>
-            <span style={{ fontSize: 11, color: '#6b7280' }}>Detected variables: </span>
+            <span style={{ fontSize: 11, color: '#75655c' }}>Detected variables: </span>
             {detectedVars.map((v) => (
               <Tag key={v} color="blue" style={{ fontSize: 11 }}>{`{{${v}}}`}</Tag>
             ))}
@@ -375,9 +375,9 @@ const TemplateFormModal = ({ open, onClose, editing, onSaved }) => {
         )}
         <div style={{
           padding: '10px 14px', borderRadius: 8, background: '#f9fafb',
-          border: '1px solid #e5e7eb', fontSize: 12, color: '#6b7280',
+          border: '1px solid #f1ebe7', fontSize: 12, color: '#75655c',
         }}>
-          💡 Use <code style={{ background: '#e5e7eb', padding: '1px 4px', borderRadius: 3 }}>{'{{variable_name}}'}</code> for dynamic fields.
+          💡 Use <code style={{ background: '#f1ebe7', padding: '1px 4px', borderRadius: 3 }}>{'{{variable_name}}'}</code> for dynamic fields.
           Common: <code>lead_name</code>, <code>first_name</code>, <code>course</code>, <code>counselor</code>,
           <code>fee_amount</code>, <code>follow_up_date</code>
         </div>
@@ -432,8 +432,8 @@ const WhatsAppTemplateDrawer = ({ open, onClose, lead }) => {
               💬
             </div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 15, color: '#111827' }}>WhatsApp Templates</div>
-              <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 400 }}>
+              <div style={{ fontWeight: 700, fontSize: 15, color: '#271a13' }}>WhatsApp Templates</div>
+              <div style={{ fontSize: 11, color: '#75655c', fontWeight: 400 }}>
                 {lead?.full_name ? `Sending to ${lead.full_name}` : 'Template library'}
               </div>
             </div>
@@ -490,7 +490,7 @@ const WhatsAppTemplateDrawer = ({ open, onClose, lead }) => {
                       {c.emoji}{' '}
                       <span style={{ fontWeight: 600 }}>{c.label}</span>
                       {c.key !== 'all' && (
-                        <span style={{ marginLeft: 4, color: '#9ca3af', fontSize: 11 }}>
+                        <span style={{ marginLeft: 4, color: '#8c7d74', fontSize: 11 }}>
                           ({templates.filter((t) => t.category === c.key).length})
                         </span>
                       )}
@@ -567,11 +567,11 @@ const WhatsAppTemplateDrawer = ({ open, onClose, lead }) => {
             {/* summary footer */}
             <div style={{
               margin: '0 20px', padding: '12px 14px',
-              background: '#f9fafb', borderRadius: 10, border: '1px solid #e5e7eb',
+              background: '#f9fafb', borderRadius: 10, border: '1px solid #f1ebe7',
             }}>
-              <div style={{ fontSize: 12, color: '#6b7280' }}>
-                <strong style={{ color: '#111827' }}>{templates.length}</strong> templates across{' '}
-                <strong style={{ color: '#111827' }}>
+              <div style={{ fontSize: 12, color: '#75655c' }}>
+                <strong style={{ color: '#271a13' }}>{templates.length}</strong> templates across{' '}
+                <strong style={{ color: '#271a13' }}>
                   {[...new Set(templates.map((t) => t.category))].length}
                 </strong>{' '}
                 categories. Click any template to preview and send.

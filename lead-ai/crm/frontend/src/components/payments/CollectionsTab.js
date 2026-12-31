@@ -53,7 +53,7 @@ export default function CollectionsTab({ data }) {
             <YAxis fontSize={12} tickFormatter={(v) => (v >= 100000 ? `${(v / 100000).toFixed(1)}L` : v)} />
             <RTooltip formatter={(v) => fmt(v)} />
             <Legend />
-            <Bar dataKey="expected" name="Expected" fill="#d6e4ff" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="expected" name="Expected" fill="#ffdcc0" radius={[4, 4, 0, 0]} />
             <Bar dataKey="collected" name="Collected" fill="#52c41a" radius={[4, 4, 0, 0]} />
           </ComposedChart>
         </ResponsiveContainer>

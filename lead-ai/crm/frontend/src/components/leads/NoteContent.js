@@ -27,7 +27,7 @@ export default function NoteContent({ content, textStyle }) {
         <Image.PreviewGroup>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: text ? 8 : 0 }}>
             {images.map((u) => (
-              <Image key={u} src={u} width={96} height={96} style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid #e5e7eb' }} />
+              <Image key={u} src={u} width={96} height={96} style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid #f1ebe7' }} />
             ))}
           </div>
         </Image.PreviewGroup>

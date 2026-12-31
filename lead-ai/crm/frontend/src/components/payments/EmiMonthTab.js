@@ -173,7 +173,7 @@ export default function EmiMonthTab({ onChanged }) {
             <YAxis fontSize={12} tickFormatter={(v) => (v >= 100000 ? `${(v / 100000).toFixed(1)}L` : v)} />
             <RTooltip formatter={(v) => fmt(v)} />
             <Legend />
-            <Bar dataKey="scheduled" name="Scheduled EMI" fill="#d6e4ff" radius={[4, 4, 0, 0]} cursor="pointer" />
+            <Bar dataKey="scheduled" name="Scheduled EMI" fill="#ffdcc0" radius={[4, 4, 0, 0]} cursor="pointer" />
             <Bar dataKey="received" name="Received" fill="#52c41a" radius={[4, 4, 0, 0]} cursor="pointer" />
           </BarChart>
         </ResponsiveContainer>

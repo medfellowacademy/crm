@@ -12,7 +12,7 @@ import { analyticsAPI, leadsAPI, counselorsAPI, sourceAnalyticsAPI, callTimingAP
 const { Option } = Select;
 
 /* ── palette ─────────────────────────────────────────── */
-const PALETTE = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6'];
+const PALETTE = ['#8a4b2a', '#10b981', '#f59e0b', '#ef4444', '#c25100', '#8a4b2a', '#ec4899', '#4d7c5a'];
 const SOURCE_COLORS = {
   Facebook: '#1877f2',
   Google: '#ea4335',
@@ -22,7 +22,7 @@ const SOURCE_COLORS = {
   LinkedIn: '#0077b5',
   YouTube: '#ff0000',
   WhatsApp: '#25d366',
-  Unknown: '#9ca3af',
+  Unknown: '#8c7d74',
 };
 const srcColor = (name) => SOURCE_COLORS[name] || PALETTE[Object.keys(SOURCE_COLORS).length % PALETTE.length];
 
@@ -30,7 +30,7 @@ const srcColor = (name) => SOURCE_COLORS[name] || PALETTE[Object.keys(SOURCE_COL
 const MoneyTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background: 'var(--bg-primary, #fff)', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
+    <div style={{ background: '#fff', border: '1px solid var(--border-color, #f1ebe7)', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
       <div style={{ fontWeight: 700, marginBottom: 6 }}>{label}</div>
       {payload.map((p, i) => (
         <div key={i} style={{ color: p.color, marginBottom: 2 }}>
@@ -48,7 +48,7 @@ const MoneyTooltip = ({ active, payload, label }) => {
 const PctTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background: 'var(--bg-primary, #fff)', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
+    <div style={{ background: '#fff', border: '1px solid var(--border-color, #f1ebe7)', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
       <div style={{ fontWeight: 700, marginBottom: 6 }}>{label}</div>
       {payload.map((p, i) => (
         <div key={i} style={{ color: p.color, marginBottom: 2 }}>
@@ -63,10 +63,10 @@ const PctTooltip = ({ active, payload, label }) => {
 const Rank = ({ n }) => {
   const styles = [
     { background: '#fef9c3', color: '#854d0e', border: '1px solid #fde047' },  // gold
-    { background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' },  // silver
+    { background: '#faf7f5', color: '#5b4a40', border: '1px solid #d6cbc4' },  // silver
     { background: '#fff7ed', color: '#9a3412', border: '1px solid #fdba74' },  // bronze
   ];
-  const s = n <= 3 ? styles[n - 1] : { background: '#f9fafb', color: '#6b7280', border: '1px solid #e5e7eb' };
+  const s = n <= 3 ? styles[n - 1] : { background: '#f9fafb', color: '#75655c', border: '1px solid #f1ebe7' };
   return (
     <span style={{ ...s, borderRadius: 20, padding: '1px 8px', fontWeight: 700, fontSize: 12 }}>
       #{n}
@@ -164,7 +164,7 @@ const AnalyticsPage = () => {
       width: 160,
       render: t => (
         <Space>
-          <Avatar size="small" style={{ backgroundColor: '#6366f1' }}>{t?.charAt(0)?.toUpperCase()}</Avatar>
+          <Avatar size="small" style={{ backgroundColor: '#8a4b2a' }}>{t?.charAt(0)?.toUpperCase()}</Avatar>
           <strong>{t}</strong>
         </Space>
       ),
@@ -176,7 +176,7 @@ const AnalyticsPage = () => {
       sorter: (a, b) => a.total - b.total,
       align: 'center',
       width: 80,
-      render: (n, r) => countPill(n, '#1d4ed8', `${r.name} — All Leads`, { assigned_to: r.name }),
+      render: (n, r) => countPill(n, '#9a3f00', `${r.name} — All Leads`, { assigned_to: r.name }),
     },
     {
       title: 'Fresh',
@@ -185,7 +185,7 @@ const AnalyticsPage = () => {
       sorter: (a, b) => a.fresh - b.fresh,
       align: 'center',
       width: 75,
-      render: (n, r) => countPill(n, '#0891b2', `${r.name} — Fresh`, { assigned_to: r.name, status: 'Fresh' }),
+      render: (n, r) => countPill(n, '#4d7c5a', `${r.name} — Fresh`, { assigned_to: r.name, status: 'Fresh' }),
     },
     {
       title: 'Follow Up',
@@ -194,7 +194,7 @@ const AnalyticsPage = () => {
       sorter: (a, b) => a.followUp - b.followUp,
       align: 'center',
       width: 90,
-      render: (n, r) => countPill(n, '#2563eb', `${r.name} — Follow Up`, { assigned_to: r.name, status: 'Follow Up' }),
+      render: (n, r) => countPill(n, '#c25100', `${r.name} — Follow Up`, { assigned_to: r.name, status: 'Follow Up' }),
     },
     {
       title: 'Warm',
@@ -230,7 +230,7 @@ const AnalyticsPage = () => {
       sorter: (a, b) => a.notInterested - b.notInterested,
       align: 'center',
       width: 110,
-      render: (n, r) => countPill(n, '#6b7280', `${r.name} — Not Interested`, { assigned_to: r.name, status: 'Not Interested' }),
+      render: (n, r) => countPill(n, '#75655c', `${r.name} — Not Interested`, { assigned_to: r.name, status: 'Not Interested' }),
     },
     {
       title: 'Not Answering',
@@ -248,7 +248,7 @@ const AnalyticsPage = () => {
       sorter: (a, b) => a.junk - b.junk,
       align: 'center',
       width: 70,
-      render: (n, r) => countPill(n, '#9ca3af', `${r.name} — Junk`, { assigned_to: r.name, status: 'Junk' }),
+      render: (n, r) => countPill(n, '#8c7d74', `${r.name} — Junk`, { assigned_to: r.name, status: 'Junk' }),
     },
     {
       title: 'Other',
@@ -257,7 +257,7 @@ const AnalyticsPage = () => {
       sorter: (a, b) => a.other - b.other,
       align: 'center',
       width: 70,
-      render: (n, r) => countPill(n, '#a855f7', `${r.name} — Other`, { assigned_to: r.name, status_in: OTHER_STATUSES }),
+      render: (n, r) => countPill(n, '#8a4b2a', `${r.name} — Other`, { assigned_to: r.name, status_in: OTHER_STATUSES }),
     },
     {
       title: 'Conv %',
@@ -409,7 +409,7 @@ const AnalyticsPage = () => {
       {/* ── SOURCE ATTRIBUTION SECTION ────────────────────── */}
       <div style={{ marginBottom: 12 }}>
         <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ width: 4, height: 20, background: '#6366f1', borderRadius: 2, display: 'inline-block' }} />
+          <span style={{ width: 4, height: 20, background: '#8a4b2a', borderRadius: 2, display: 'inline-block' }} />
           Source Attribution Analytics
         </h2>
         <p style={{ color: 'var(--text-secondary)', marginBottom: 16, fontSize: 13 }}>
@@ -425,10 +425,10 @@ const AnalyticsPage = () => {
         return (
           <Row gutter={[12, 12]} style={{ marginBottom: 20 }}>
             {[
-              { label: 'Best Conversion Source', value: bestConv?.source, sub: `${bestConv?.conversion_rate}% conversion rate`, color: '#6366f1' },
+              { label: 'Best Conversion Source', value: bestConv?.source, sub: `${bestConv?.conversion_rate}% conversion rate`, color: '#8a4b2a' },
               { label: 'Highest Revenue Source', value: bestRev?.source, sub: `₹${Number(bestRev?.total_revenue || 0).toLocaleString('en-IN')} total`, color: '#10b981' },
               { label: 'Best ROI Source', value: bestRoi?.source, sub: `ROI score ${bestRoi?.roi_score}`, color: '#f59e0b' },
-              { label: 'Overall Conversion Rate', value: `${summary.overall_conversion_rate}%`, sub: `${summary.total_enrolled} / ${summary.total_leads} enrolled`, color: '#3b82f6' },
+              { label: 'Overall Conversion Rate', value: `${summary.overall_conversion_rate}%`, sub: `${summary.total_enrolled} / ${summary.total_leads} enrolled`, color: '#c25100' },
             ].map((kpi, i) => (
               <Col xs={24} sm={12} lg={6} key={i}>
                 <Card
@@ -522,7 +522,7 @@ const AnalyticsPage = () => {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="Total Leads" fill="#c7d2fe" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Total Leads" fill="#ffcfa3" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Hot Leads" fill="#fbbf24" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Enrolled" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -582,7 +582,7 @@ const AnalyticsPage = () => {
         <>
           <div style={{ marginBottom: 12 }}>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 4, height: 20, background: '#8b5cf6', borderRadius: 2, display: 'inline-block' }} />
+              <span style={{ width: 4, height: 20, background: '#8a4b2a', borderRadius: 2, display: 'inline-block' }} />
               Campaign Performance
             </h2>
           </div>
@@ -597,8 +597,8 @@ const AnalyticsPage = () => {
                     <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} />
                     <Tooltip content={<PctTooltip />} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar yAxisId="left" dataKey="Conv %" fill="#8b5cf6" radius={[4,4,0,0]} />
-                    <Bar yAxisId="right" dataKey="Leads" fill="#d8b4fe" radius={[4,4,0,0]} />
+                    <Bar yAxisId="left" dataKey="Conv %" fill="#8a4b2a" radius={[4,4,0,0]} />
+                    <Bar yAxisId="right" dataKey="Leads" fill="#e3c9ba" radius={[4,4,0,0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Card>
@@ -611,7 +611,7 @@ const AnalyticsPage = () => {
                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip content={<MoneyTooltip />} />
-                    <Bar dataKey="Revenue" fill="#6366f1" radius={[4,4,0,0]}>
+                    <Bar dataKey="Revenue" fill="#8a4b2a" radius={[4,4,0,0]}>
                       {campaigns.slice(0, 8).map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
                     </Bar>
                   </BarChart>
@@ -673,7 +673,7 @@ const AnalyticsPage = () => {
                 <YAxis dataKey="name" type="category" width={100} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="count" fill="#6366f1" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" fill="#8a4b2a" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </Card>
@@ -712,7 +712,7 @@ const AnalyticsPage = () => {
                 <XAxis dataKey="name" angle={-30} textAnchor="end" height={80} tick={{ fontSize: 11 }} />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="value" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="value" fill="#8a4b2a" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </Card>

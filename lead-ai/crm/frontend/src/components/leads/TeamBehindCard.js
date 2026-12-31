@@ -30,7 +30,7 @@ export default function TeamBehindCard({ selected, onSelect }) {
           pagination={people.length > 8 ? { pageSize: 8, size: 'small', showSizeChanger: false } : false}
           onRow={(p) => ({
             onClick: () => onSelect(p.name === selected || p.name === 'Unassigned' ? undefined : p.name),
-            style: { cursor: 'pointer', background: p.name === selected ? '#e6f4ff' : undefined },
+            style: { cursor: 'pointer', background: p.name === selected ? '#fff1e5' : undefined },
           })}
         />
       )}

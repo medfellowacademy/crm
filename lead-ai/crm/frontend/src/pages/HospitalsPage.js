@@ -578,7 +578,7 @@ const HospitalsPage = () => {
             return (
               <Col key={h.id} xs={24} sm={12} lg={8} xxl={6}>
                 {locCount > 1
-                  ? <Badge count={locCount} offset={[-6, 6]} style={{ backgroundColor: '#2563eb' }}>{card}</Badge>
+                  ? <Badge count={locCount} offset={[-6, 6]} style={{ backgroundColor: '#c25100' }}>{card}</Badge>
                   : card}
               </Col>
             );

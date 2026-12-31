@@ -57,7 +57,7 @@ const CounselorDashboard = ({ user }) => {
       title: 'My Leads',
       value: stats?.total_leads || 0,
       icon: Users,
-      color: '#3b82f6',
+      color: '#c25100',
       trend: stats?.leads_trend || 0,
     },
     {
@@ -78,16 +78,16 @@ const CounselorDashboard = ({ user }) => {
       title: 'My Revenue',
       value: `₹${(stats?.total_revenue || 0).toLocaleString()}`,
       icon: DollarSign,
-      color: '#8b5cf6',
+      color: '#8a4b2a',
       trend: stats?.revenue_trend || 0,
     },
   ];
 
   return (
-    <div style={{ padding: 'var(--space-6)' }}>
+    <div>
       <div style={{ marginBottom: 'var(--space-6)' }}>
         <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: '600', marginBottom: 'var(--space-2)' }}>
-          Welcome back, {user.full_name}! 👋
+          Welcome back, {user.full_name}
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-base)' }}>
           Here's your performance overview
@@ -96,13 +96,13 @@ const CounselorDashboard = ({ user }) => {
 
       {/* Work these first */}
       <div style={{
-        background: 'var(--bg-secondary)', borderRadius: '12px', padding: 'var(--space-4)',
+        background: 'var(--panel)', boxShadow: 'var(--panel-shadow)', borderRadius: 22, padding: 'var(--space-4)',
         border: '1px solid var(--border-color)', marginBottom: 'var(--space-6)',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginBottom: 'var(--space-3)' }}>
           <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: '600', margin: 0 }}>Work these first</h3>
           <button type="button" onClick={() => navigate('/followups')}
-            style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontWeight: 600 }}>
+            style={{ background: 'none', border: 'none', color: '#c25100', cursor: 'pointer', fontWeight: 600 }}>
             All follow-ups ({followUpTotal.toLocaleString('en-IN')})
           </button>
         </div>
@@ -147,8 +147,8 @@ const CounselorDashboard = ({ user }) => {
             transition={{ delay: index * 0.1 }}
             whileHover={{ y: -4 }}
             style={{
-              background: 'var(--bg-secondary)',
-              borderRadius: '12px',
+              background: 'var(--panel)', boxShadow: 'var(--panel-shadow)',
+              borderRadius: 22,
               padding: 'var(--space-4)',
               border: '1px solid var(--border-color)',
             }}
@@ -166,7 +166,7 @@ const CounselorDashboard = ({ user }) => {
                 style={{
                   width: '48px',
                   height: '48px',
-                  borderRadius: '12px',
+                  borderRadius: 22,
                   background: `${stat.color}15`,
                   display: 'flex',
                   alignItems: 'center',
@@ -221,8 +221,8 @@ const CounselorDashboard = ({ user }) => {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
         {/* Performance Trend */}
         <div style={{
-          background: 'var(--bg-secondary)',
-          borderRadius: '12px',
+          background: 'var(--panel)', boxShadow: 'var(--panel-shadow)',
+          borderRadius: 22,
           padding: 'var(--space-4)',
           border: '1px solid var(--border-color)',
         }}>
@@ -233,8 +233,8 @@ const CounselorDashboard = ({ user }) => {
             <AreaChart data={performanceTrend}>
               <defs>
                 <linearGradient id="colorConversions" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#c25100" stopOpacity={0.3}/>
+                  <stop offset="95%" stopColor="#c25100" stopOpacity={0}/>
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
@@ -242,20 +242,20 @@ const CounselorDashboard = ({ user }) => {
               <YAxis stroke="var(--text-tertiary)" style={{ fontSize: '12px' }} />
               <Tooltip
                 contentStyle={{
-                  background: 'var(--bg-primary)',
+                  background: 'var(--bg-secondary)',
                   border: '1px solid var(--border-color)',
                   borderRadius: '8px',
                 }}
               />
-              <Area type="monotone" dataKey="enrolled" name="Enrolled" stroke="#3b82f6" fillOpacity={1} fill="url(#colorConversions)" />
+              <Area type="monotone" dataKey="enrolled" name="Enrolled" stroke="#c25100" fillOpacity={1} fill="url(#colorConversions)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
 
         {/* Lead Distribution */}
         <div style={{
-          background: 'var(--bg-secondary)',
-          borderRadius: '12px',
+          background: 'var(--panel)', boxShadow: 'var(--panel-shadow)',
+          borderRadius: 22,
           padding: 'var(--space-4)',
           border: '1px solid var(--border-color)',
         }}>

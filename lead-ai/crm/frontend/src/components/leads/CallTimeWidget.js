@@ -37,10 +37,10 @@ export const CallTimeBestRow = ({ country }) => {
     retry: 1,
   });
 
-  if (isLoading) return <span style={{ color: '#9ca3af' }}>…</span>;
+  if (isLoading) return <span style={{ color: '#8c7d74' }}>…</span>;
 
   const best = data?.best_windows?.[0];
-  if (!best) return <span style={{ color: '#9ca3af' }}>—</span>;
+  if (!best) return <span style={{ color: '#8c7d74' }}>—</span>;
 
   const label =
     best.dow !== undefined
@@ -50,7 +50,7 @@ export const CallTimeBestRow = ({ country }) => {
   return (
     <span style={{ fontWeight: 700, color: '#10b981' }}>
       {label}
-      <span style={{ fontWeight: 500, color: '#6b7280', marginLeft: 6 }}>
+      <span style={{ fontWeight: 500, color: '#75655c', marginLeft: 6 }}>
         ({(best.rate * 100).toFixed(0)}% connect)
       </span>
     </span>
@@ -73,7 +73,7 @@ const CallTimeWidget = ({ country }) => {
 
   if (isLoading) {
     return (
-      <div style={{ padding: '20px 0', textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>
+      <div style={{ padding: '20px 0', textAlign: 'center', color: '#8c7d74', fontSize: 13 }}>
         Analysing call patterns…
       </div>
     );
@@ -81,7 +81,7 @@ const CallTimeWidget = ({ country }) => {
 
   if (isError || !data) {
     return (
-      <div style={{ padding: '12px 0', color: '#9ca3af', fontSize: 13 }}>
+      <div style={{ padding: '12px 0', color: '#8c7d74', fontSize: 13 }}>
         No call data available yet. Add call notes to see patterns here.
       </div>
     );
@@ -92,13 +92,13 @@ const CallTimeWidget = ({ country }) => {
     return (
       <div style={{
         padding: '16px', background: '#fafafa', borderRadius: 8,
-        border: '1px dashed #e5e7eb', textAlign: 'center',
+        border: '1px dashed #f1ebe7', textAlign: 'center',
       }}>
         <div style={{ fontSize: 28, marginBottom: 8 }}>📞</div>
-        <div style={{ fontWeight: 600, color: '#374151', marginBottom: 4 }}>
+        <div style={{ fontWeight: 600, color: '#4a3b32', marginBottom: 4 }}>
           No call data yet
         </div>
-        <div style={{ fontSize: 12, color: '#9ca3af' }}>
+        <div style={{ fontSize: 12, color: '#8c7d74' }}>
           Once your team logs call notes, this will show the best
           times to reach leads from <strong>{data.country || 'this country'}</strong>.
         </div>
@@ -136,7 +136,7 @@ const CallTimeWidget = ({ country }) => {
         >
           {isGoodNow ? '✅ Good time to call now' : '⏰ Not optimal right now'}
         </div>
-        <span style={{ fontSize: 11, color: '#9ca3af' }}>
+        <span style={{ fontSize: 11, color: '#8c7d74' }}>
           {fmtHour(nowHour)} IST · {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][nowDow]}
         </span>
         {data.data_quality === 'low' && (
@@ -150,7 +150,7 @@ const CallTimeWidget = ({ country }) => {
       {bestWindows.length > 0 && (
         <div style={{ marginBottom: 18 }}>
           <div style={{
-            fontSize: 11, fontWeight: 700, color: '#6b7280',
+            fontSize: 11, fontWeight: 700, color: '#75655c',
             textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8,
           }}>
             Top Windows
@@ -170,12 +170,12 @@ const CallTimeWidget = ({ country }) => {
                     justifyContent: 'space-between',
                     padding: '7px 12px', borderRadius: 8,
                     background: isNow ? '#ecfdf5' : i === 0 ? '#f0fdf4' : '#f9fafb',
-                    border: `1px solid ${isNow ? '#6ee7b7' : i === 0 ? '#bbf7d0' : '#e5e7eb'}`,
+                    border: `1px solid ${isNow ? '#6ee7b7' : i === 0 ? '#bbf7d0' : '#f1ebe7'}`,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 16 }}>{MEDALS[i]}</span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: '#111827' }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#271a13' }}>
                       {timeLabel}
                     </span>
                     {isNow && (
@@ -192,7 +192,7 @@ const CallTimeWidget = ({ country }) => {
                     <div style={{ fontSize: 13, fontWeight: 700, color: '#10b981' }}>
                       {(w.rate * 100).toFixed(0)}%
                     </div>
-                    <div style={{ fontSize: 10, color: '#9ca3af' }}>{w.calls} calls</div>
+                    <div style={{ fontSize: 10, color: '#8c7d74' }}>{w.calls} calls</div>
                   </div>
                 </div>
               );
@@ -204,7 +204,7 @@ const CallTimeWidget = ({ country }) => {
       {/* ── Heatmap ───────────────────────────────────────── */}
       <div>
         <div style={{
-          fontSize: 11, fontWeight: 700, color: '#6b7280',
+          fontSize: 11, fontWeight: 700, color: '#75655c',
           textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8,
         }}>
           Connection Rate · {country || 'All Countries'} · times in IST
@@ -221,7 +221,7 @@ const CallTimeWidget = ({ country }) => {
             <div
               key={h}
               style={{
-                fontSize: 8, color: '#9ca3af', textAlign: 'center',
+                fontSize: 8, color: '#8c7d74', textAlign: 'center',
                 visibility: h % 3 === 0 ? 'visible' : 'hidden',
               }}
             >
@@ -241,7 +241,7 @@ const CallTimeWidget = ({ country }) => {
             }}
           >
             <div style={{
-              fontSize: 9, color: '#6b7280', fontWeight: 600,
+              fontSize: 9, color: '#75655c', fontWeight: 600,
               display: 'flex', alignItems: 'center',
             }}>
               {dayName}
@@ -262,7 +262,7 @@ const CallTimeWidget = ({ country }) => {
                   style={{
                     height: 14, borderRadius: 2,
                     background: cellColor(rate, maxRate),
-                    outline: isNowCell ? '2px solid #3b82f6' : 'none',
+                    outline: isNowCell ? '2px solid #c25100' : 'none',
                     outlineOffset: 1,
                   }}
                 />
@@ -276,7 +276,7 @@ const CallTimeWidget = ({ country }) => {
           display: 'flex', alignItems: 'center', gap: 4,
           marginTop: 8, justifyContent: 'flex-end',
         }}>
-          <span style={{ fontSize: 9, color: '#9ca3af' }}>0%</span>
+          <span style={{ fontSize: 9, color: '#8c7d74' }}>0%</span>
           {[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => (
             <div
               key={t}
@@ -286,7 +286,7 @@ const CallTimeWidget = ({ country }) => {
               }}
             />
           ))}
-          <span style={{ fontSize: 9, color: '#9ca3af' }}>
+          <span style={{ fontSize: 9, color: '#8c7d74' }}>
             {(maxRate * 100).toFixed(0)}%
           </span>
         </div>
@@ -296,25 +296,25 @@ const CallTimeWidget = ({ country }) => {
           <div style={{
             display: 'flex', gap: 16, marginTop: 10,
             padding: '8px 12px', borderRadius: 8, background: '#f9fafb',
-            border: '1px solid #e5e7eb',
+            border: '1px solid #f1ebe7',
           }}>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#111827' }}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#271a13' }}>
                 {data.overall.total_calls}
               </div>
-              <div style={{ fontSize: 10, color: '#6b7280' }}>Total calls</div>
+              <div style={{ fontSize: 10, color: '#75655c' }}>Total calls</div>
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: 18, fontWeight: 700, color: '#10b981' }}>
                 {(data.overall.avg_connection_rate * 100).toFixed(0)}%
               </div>
-              <div style={{ fontSize: 10, color: '#6b7280' }}>Avg connect</div>
+              <div style={{ fontSize: 10, color: '#75655c' }}>Avg connect</div>
             </div>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 18, fontWeight: 700, color: '#3b82f6' }}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#c25100' }}>
                 {fmtHour(data.overall.best_hour)}
               </div>
-              <div style={{ fontSize: 10, color: '#6b7280' }}>Best hour</div>
+              <div style={{ fontSize: 10, color: '#75655c' }}>Best hour</div>
             </div>
           </div>
         )}

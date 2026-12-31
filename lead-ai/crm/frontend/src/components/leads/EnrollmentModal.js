@@ -237,7 +237,7 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
       {(fields, { add, remove }) => (
         <>
           {fields.length === 0 && (
-            <div style={{ textAlign: 'center', color: '#9ca3af', padding: '4px 0 12px', fontSize: 13 }}>{emptyText}</div>
+            <div style={{ textAlign: 'center', color: '#8c7d74', padding: '4px 0 12px', fontSize: 13 }}>{emptyText}</div>
           )}
           {fields.map(({ key, name }) => (
             <div key={key} style={{ marginBottom: 8 }}>
@@ -326,13 +326,13 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
         }}>
           {[
             { label: 'Total fee',              val: total,       color: '#059669' },
-            { label: 'Received',               val: collected,   color: '#2563eb' },
+            { label: 'Received',               val: collected,   color: '#c25100' },
             { label: 'Scheduled to come',      val: toCome,      color: '#d97706' },
-            { label: 'Not scheduled yet',      val: unscheduled, color: unscheduled > 0 ? '#dc2626' : '#6b7280' },
+            { label: 'Not scheduled yet',      val: unscheduled, color: unscheduled > 0 ? '#dc2626' : '#75655c' },
             { label: 'Remaining to collect',   val: remaining,   color: remaining > 0 ? '#dc2626' : '#059669', bold: true },
           ].map(({ label, val, color, bold }) => (
             <div key={label}>
-              <div style={{ fontSize: 11, color: '#6b7280' }}>{label}</div>
+              <div style={{ fontSize: 11, color: '#75655c' }}>{label}</div>
               <div style={{ fontWeight: bold ? 800 : 700, color }}>{inr(val)}</div>
             </div>
           ))}
@@ -407,7 +407,7 @@ const EnrollmentModal = ({ open, lead, onSave, onCancel, loading, courseOptions,
           {(fields, { add, remove }) => (
             <>
               {fields.length === 0 && (
-                <div style={{ textAlign: 'center', color: '#9ca3af', padding: '4px 0 12px', fontSize: 13 }}>
+                <div style={{ textAlign: 'center', color: '#8c7d74', padding: '4px 0 12px', fontSize: 13 }}>
                   No registration payments received yet
                 </div>
               )}

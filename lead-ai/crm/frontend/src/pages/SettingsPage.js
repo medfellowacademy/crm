@@ -56,7 +56,7 @@ function ProfilePhoto({ user }) {
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24, flexWrap: 'wrap' }}>
-      <SalesAvatar name={user?.full_name} src={src} size={96} ring="#e5e7eb" ringWidth={3} />
+      <SalesAvatar name={user?.full_name} src={src} size={96} ring="#f1ebe7" ringWidth={3} />
       <div>
         <div style={{ fontWeight: 600, marginBottom: 8 }}>Profile photo</div>
         <Button type="primary" loading={busy} onClick={() => input.current?.click()} style={{ borderRadius: 8 }}>
@@ -354,7 +354,7 @@ const SettingsPage = () => {
   ];
 
   return (
-    <div style={{ padding: '24px' }}>
+    <div>
       <div style={{ marginBottom: '24px' }}>
         <h1 style={{ fontSize: '28px', fontWeight: '600', marginBottom: '8px' }}>
           Settings

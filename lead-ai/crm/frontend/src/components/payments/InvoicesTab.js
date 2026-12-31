@@ -62,7 +62,7 @@ export default function InvoicesTab() {
   }
 
   const todoCols = [
-    { title: 'Doctor', dataIndex: 'name', render: (v, r) => (<div><Text strong>{v}</Text><div style={{ fontSize: 12, color: '#6b7280' }}>{r.email || <Text type="danger">no email</Text>}</div></div>) },
+    { title: 'Doctor', dataIndex: 'name', render: (v, r) => (<div><Text strong>{v}</Text><div style={{ fontSize: 12, color: '#75655c' }}>{r.email || <Text type="danger">no email</Text>}</div></div>) },
     { title: 'Course', dataIndex: 'course', ellipsis: true },
     { title: 'Payment', dataIndex: 'description' },
     { title: 'Received on', dataIndex: 'date', width: 120, render: (v) => dayjs(v).format('DD/MM/YYYY'), sorter: (a, b) => a.date.localeCompare(b.date) },

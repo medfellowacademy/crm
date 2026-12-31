@@ -91,7 +91,7 @@ export const Badge = ({ children, variant = 'default', ...props }) => {
     success: { bg: '#f0fdf4', color: '#10b981' },
     warning: { bg: '#fef3c7', color: '#f59e0b' },
     error: { bg: '#fef2f2', color: '#ef4444' },
-    info: { bg: '#eff6ff', color: '#3b82f6' },
+    info: { bg: '#fff1e5', color: '#c25100' },
   };
 
   return (

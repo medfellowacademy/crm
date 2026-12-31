@@ -13,7 +13,7 @@ export default function ReportHub({ title, subtitle, tabs }) {
     <div>
       <div style={{ marginBottom: 8 }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{title}</h2>
-        {subtitle && <div style={{ color: 'var(--text-secondary, #6b7280)', fontSize: 13 }}>{subtitle}</div>}
+        {subtitle && <div style={{ color: 'var(--text-secondary, #75655c)', fontSize: 13 }}>{subtitle}</div>}
       </div>
       <Tabs
         activeKey={active} destroyInactiveTabPane

@@ -138,7 +138,7 @@ const LeadRecoveryPage = () => {
         </Col>
         <Col xs={12} sm={8} lg={4}>
           <Card><Statistic title="Active now" loading={statsLoading} value={stats?.active_now ?? 0}
-            valueStyle={{ color: '#1677ff' }} prefix={<FireOutlined />} /></Card>
+            valueStyle={{ color: '#c25100' }} prefix={<FireOutlined />} /></Card>
         </Col>
         <Col xs={12} sm={8} lg={4}>
           <Card><Statistic title="Converted" loading={statsLoading} value={stats?.converted ?? 0}

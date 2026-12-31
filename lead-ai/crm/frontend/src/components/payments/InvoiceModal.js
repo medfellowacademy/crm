@@ -217,7 +217,7 @@ export default function InvoiceModal({ target, onClose, onDone }) {
               <Text type="secondary" style={{ fontSize: 12 }}>PREVIEW: exactly what the doctor receives</Text>
               {!existing && <Button size="small" onClick={refreshPreview} loading={previewing}>Refresh preview</Button>}
             </div>
-            <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, height: 640, background: '#f5f5f5', position: 'relative', overflow: 'hidden' }}>
+            <div style={{ border: '1px solid #f1ebe7', borderRadius: 8, height: 640, background: '#f5f5f5', position: 'relative', overflow: 'hidden' }}>
               {previewError && <Alert type="warning" showIcon message={previewError} style={{ margin: 12 }} />}
               {pdfUrl && !previewError && <iframe title="Invoice preview" src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`} style={{ width: '100%', height: '100%', border: 0 }} />}
               {previewing && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.5)' }}><Spin /></div>}

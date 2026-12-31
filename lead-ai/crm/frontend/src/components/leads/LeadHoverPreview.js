@@ -16,11 +16,11 @@ const segEmoji = (seg) =>
   seg === 'Hot' ? '🔥' : seg === 'Warm' ? '⚡' : '❄️';
 
 const statusColor = (s) => {
-  const m = { Enrolled: '#10b981', Hot: '#ef4444', Warm: '#f59e0b', Fresh: '#3b82f6',
-    'Follow Up': '#8b5cf6', 'Not Interested': '#9ca3af', 'Not Answering': '#6b7280', Junk: '#ef4444',
-    'Will Enroll Later': '#06b6d4', Dropped: '#d946ef', 'TMT No Response': '#f59e0b',
-    'Re-assigned Lead': '#4338ca', 'Test Lead': '#9ca3af' };
-  return m[s] || '#9ca3af';
+  const m = { Enrolled: '#10b981', Hot: '#ef4444', Warm: '#f59e0b', Fresh: '#c25100',
+    'Follow Up': '#8a4b2a', 'Not Interested': '#8c7d74', 'Not Answering': '#75655c', Junk: '#ef4444',
+    'Will Enroll Later': '#4d7c5a', Dropped: '#b0562f', 'TMT No Response': '#f59e0b',
+    'Re-assigned Lead': '#6b3a1f', 'Test Lead': '#8c7d74' };
+  return m[s] || '#8c7d74';
 };
 
 /* ─── Score ring ─────────────────────────────────────────── */
@@ -32,7 +32,7 @@ const ScoreRing = ({ score }) => {
   const color = s >= 70 ? '#10b981' : s >= 40 ? '#f59e0b' : '#ef4444';
   return (
     <svg width="56" height="56" viewBox="0 0 56 56">
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e5e7eb" strokeWidth="5" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#f1ebe7" strokeWidth="5" />
       <circle cx={cx} cy={cy} r={r} fill="none" stroke={color} strokeWidth="5"
         strokeLinecap="round"
         strokeDasharray={`${fill} ${circ}`}
@@ -50,8 +50,8 @@ const Row = ({ icon, label, value, valueColor }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0',
     borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
     <span style={{ fontSize: 14, width: 18, textAlign: 'center', flexShrink: 0 }}>{icon}</span>
-    <span style={{ fontSize: 11, color: '#9ca3af', flexShrink: 0, width: 80 }}>{label}</span>
-    <span style={{ fontSize: 12, fontWeight: 600, color: valueColor || '#111827',
+    <span style={{ fontSize: 11, color: '#8c7d74', flexShrink: 0, width: 80 }}>{label}</span>
+    <span style={{ fontSize: 12, fontWeight: 600, color: valueColor || '#271a13',
       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
       {value || '—'}
     </span>
@@ -69,16 +69,16 @@ const BestTimeValue = ({ country }) => {
     staleTime: 15 * 60 * 1000,
     retry: 1,
   });
-  if (isLoading) return <span style={{ color: '#9ca3af' }}>…</span>;
+  if (isLoading) return <span style={{ color: '#8c7d74' }}>…</span>;
   const best = data?.best_windows?.[0];
-  if (!best) return <span style={{ color: '#9ca3af' }}>—</span>;
+  if (!best) return <span style={{ color: '#8c7d74' }}>—</span>;
   const label = best.dow !== undefined
     ? `${DAYS_S[best.dow]} ${fmtH(best.hour)}`
     : fmtH(best.hour);
   return (
     <span style={{ fontWeight: 700, color: '#10b981' }}>
       {label}
-      <span style={{ fontWeight: 500, color: '#9ca3af', marginLeft: 5 }}>
+      <span style={{ fontWeight: 500, color: '#8c7d74', marginLeft: 5 }}>
         {(best.rate * 100).toFixed(0)}%
       </span>
     </span>
@@ -140,7 +140,7 @@ const PreviewCard = ({ lead, pos, onMouseEnter, onMouseLeave }) => {
           {lead.full_name?.charAt(0)?.toUpperCase()}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, color: '#111827',
+          <div style={{ fontWeight: 700, fontSize: 14, color: '#271a13',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {lead.full_name}
           </div>
@@ -170,7 +170,7 @@ const PreviewCard = ({ lead, pos, onMouseEnter, onMouseLeave }) => {
           icon="🕐"
           label="Last contact"
           value={lastContact}
-          valueColor={lead.last_contact_date ? '#374151' : '#9ca3af'}
+          valueColor={lead.last_contact_date ? '#4a3b32' : '#8c7d74'}
         />
         <Row
           icon="📅"
@@ -180,12 +180,12 @@ const PreviewCard = ({ lead, pos, onMouseEnter, onMouseLeave }) => {
               ? `${followDate.format('DD/MM')}${isOverdue ? ' · Overdue' : isToday ? ' · Today' : ''}`
               : null
           }
-          valueColor={isOverdue ? '#ef4444' : isToday ? '#f59e0b' : '#374151'}
+          valueColor={isOverdue ? '#ef4444' : isToday ? '#f59e0b' : '#4a3b32'}
         />
         {/* Best time to call */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0' }}>
           <span style={{ fontSize: 14, width: 18, textAlign: 'center', flexShrink: 0 }}>📞</span>
-          <span style={{ fontSize: 11, color: '#9ca3af', flexShrink: 0, width: 80 }}>Best time</span>
+          <span style={{ fontSize: 11, color: '#8c7d74', flexShrink: 0, width: 80 }}>Best time</span>
           <BestTimeValue country={lead.country} />
         </div>
       </div>
@@ -199,8 +199,8 @@ const PreviewCard = ({ lead, pos, onMouseEnter, onMouseLeave }) => {
           onClick={(e) => !waPhone && e.preventDefault()}
           style={{
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            background: waPhone ? '#25d366' : '#e5e7eb',
-            color: waPhone ? '#fff' : '#9ca3af',
+            background: waPhone ? '#25d366' : '#f1ebe7',
+            color: waPhone ? '#fff' : '#8c7d74',
             borderRadius: 8, padding: '7px 0',
             fontWeight: 700, fontSize: 12, textDecoration: 'none',
             cursor: waPhone ? 'pointer' : 'not-allowed',
@@ -217,7 +217,7 @@ const PreviewCard = ({ lead, pos, onMouseEnter, onMouseLeave }) => {
           href={`/leads/${lead.lead_id}`}
           style={{
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            background: '#f3f4f6', color: '#374151',
+            background: '#f3f4f6', color: '#4a3b32',
             borderRadius: 8, padding: '7px 0',
             fontWeight: 700, fontSize: 12, textDecoration: 'none',
           }}

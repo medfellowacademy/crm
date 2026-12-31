@@ -139,7 +139,7 @@ export default function UserActivityPage() {
     { name: 'Enrolled',  value: metrics.enrolled,  color: '#52c41a' },
     { name: 'Hot',       value: metrics.hot,        color: '#ff4d4f' },
     { name: 'Warm',      value: metrics.warm,       color: '#faad14' },
-    { name: 'Follow Up', value: metrics.followUp,   color: '#1890ff' },
+    { name: 'Follow Up', value: metrics.followUp,   color: '#c25100' },
     { name: 'Lost',      value: metrics.lost,       color: '#8c8c8c' },
   ].filter(d => d.value > 0);
 
@@ -180,7 +180,7 @@ export default function UserActivityPage() {
       render: (_, __, i) => (
         <Avatar
           size="small"
-          style={{ background: i === 0 ? '#faad14' : i === 1 ? '#bfbfbf' : i === 2 ? '#d48806' : '#1890ff' }}
+          style={{ background: i === 0 ? '#faad14' : i === 1 ? '#bfbfbf' : i === 2 ? '#d48806' : '#c25100' }}
         >
           {i + 1}
         </Avatar>
@@ -192,7 +192,7 @@ export default function UserActivityPage() {
       key: 'full_name',
       render: (name, rec) => (
         <Space>
-          <Avatar style={{ background: '#6366f1' }}>{(name || '?')[0].toUpperCase()}</Avatar>
+          <Avatar style={{ background: '#8a4b2a' }}>{(name || '?')[0].toUpperCase()}</Avatar>
           <div>
             <div><Text strong>{name || '—'}</Text></div>
             <Text type="secondary" style={{ fontSize: 11 }}>{rec.role || '—'}</Text>
@@ -205,7 +205,7 @@ export default function UserActivityPage() {
       dataIndex: 'owned',
       key: 'owned',
       sorter: (a, b) => a.owned - b.owned,
-      render: v => <Badge count={v} showZero style={{ background: '#1890ff' }} overflowCount={99999} />,
+      render: v => <Badge count={v} showZero style={{ background: '#c25100' }} overflowCount={99999} />,
     },
     {
       title: 'Updated (period)',
@@ -263,7 +263,7 @@ export default function UserActivityPage() {
   ];
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
+    <div>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
         <Title level={2} style={{ marginBottom: 4 }}>
@@ -303,7 +303,7 @@ export default function UserActivityPage() {
               </Select.Option>
               {allUsers.map(u => (
                 <Select.Option key={u.id} value={u.full_name} label={u.full_name}>
-                  <Avatar size="small" style={{ marginRight: 8, background: '#6366f1' }}>
+                  <Avatar size="small" style={{ marginRight: 8, background: '#8a4b2a' }}>
                     {(u.full_name || '?')[0].toUpperCase()}
                   </Avatar>
                   {u.full_name}
@@ -332,7 +332,7 @@ export default function UserActivityPage() {
           {/* ── Summary stats ── */}
           <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
             {[
-              { title: 'Total Leads Assigned',  value: metrics.owned,            prefix: <UserOutlined />,         color: '#1890ff' },
+              { title: 'Total Leads Assigned',  value: metrics.owned,            prefix: <UserOutlined />,         color: '#c25100' },
               { title: `Updated in Period`,      value: metrics.updatedInPeriod,  prefix: <ClockCircleOutlined />,  color: '#faad14' },
               { title: 'Hot + Warm (updated in period)',     value: metrics.potential,        prefix: <FireOutlined />,         color: '#ff4d4f' },
               { title: 'Enrolled (updated in period)', value: metrics.enrolled,         prefix: <CheckCircleOutlined />,  color: '#52c41a',
@@ -402,7 +402,7 @@ export default function UserActivityPage() {
                                 <YAxis allowDecimals={false} />
                                 <RechartsTooltip />
                                 <Legend />
-                                <Line type="monotone" dataKey="updated"  stroke="#1890ff" strokeWidth={2} name="Leads Touched" />
+                                <Line type="monotone" dataKey="updated"  stroke="#c25100" strokeWidth={2} name="Leads Touched" />
                                 <Line type="monotone" dataKey="potential" stroke="#faad14" strokeWidth={2} name="Hot / Warm" />
                                 <Line type="monotone" dataKey="enrolled" stroke="#52c41a" strokeWidth={2} name="Enrolled" />
                               </LineChart>

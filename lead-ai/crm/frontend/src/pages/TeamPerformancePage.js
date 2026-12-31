@@ -71,7 +71,7 @@ export default function TeamPerformancePage() {
       key: 'name',
       render: (name, r) => (
         <Space>
-          <Avatar size={30} style={{ background: '#1890ff', fontSize: 12, flexShrink: 0 }}>
+          <Avatar size={30} style={{ background: '#c25100', fontSize: 12, flexShrink: 0 }}>
             {name?.charAt(0)?.toUpperCase()}
           </Avatar>
           <div>

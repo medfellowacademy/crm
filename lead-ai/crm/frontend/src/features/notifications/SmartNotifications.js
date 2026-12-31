@@ -125,7 +125,7 @@ const SmartNotifications = () => {
     const colors = {
       high: '#ef4444',
       medium: '#f59e0b',
-      low: '#6b7280',
+      low: '#75655c',
     };
     return colors[priority] || colors.low;
   };
@@ -229,8 +229,8 @@ const SmartNotifications = () => {
                 right: '20px',
                 width: '400px',
                 maxHeight: '600px',
-                background: 'var(--bg-primary)',
-                borderRadius: '12px',
+                background: '#fff',
+                borderRadius: '16px',
                 boxShadow: '0 10px 40px rgba(0, 0, 0, 0.15)',
                 border: '1px solid var(--border-color)',
                 zIndex: 1000,

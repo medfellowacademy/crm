@@ -126,7 +126,7 @@ function EmployeeDrawer({ employee, team, onClose }) {
             <YAxis yAxisId="right" orientation="right" fontSize={12} allowDecimals={false} />
             <RTooltip formatter={(v, name) => (name === 'Revenue' ? inr(v) : v)} />
             <Legend />
-            <Bar yAxisId="left" dataKey="revenue" name="Revenue" fill="#1677ff" radius={[4, 4, 0, 0]} />
+            <Bar yAxisId="left" dataKey="revenue" name="Revenue" fill="#c25100" radius={[4, 4, 0, 0]} />
             <Line yAxisId="right" type="monotone" dataKey="enrolled" name="Sales" stroke="#fa8c16" strokeWidth={2} dot={{ r: 3 }} />
           </ComposedChart>
         </ResponsiveContainer>
@@ -194,7 +194,7 @@ const EmployeePerformancePage = () => {
       key: 'employee',
       render: (_, r) => (
         <Space>
-          <Avatar size={32} style={{ backgroundColor: '#1677ff' }}>{r.name?.charAt(0)?.toUpperCase()}</Avatar>
+          <Avatar size={32} style={{ backgroundColor: '#c25100' }}>{r.name?.charAt(0)?.toUpperCase()}</Avatar>
           <div>
             <div style={{ fontWeight: 600 }}>{r.name}</div>
             <Tag color={ROLE_COLOR[r.role] || 'default'} style={{ marginTop: 2 }}>{r.role}</Tag>

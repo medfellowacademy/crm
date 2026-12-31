@@ -207,7 +207,7 @@ const RepeatedLeadsTable = () => {
       render: (_, r) => (
         <div>
           <Text strong>{r.full_name}</Text>
-          <div style={{ fontSize: 12, color: '#6b7280' }}>{r.email || r.phone}</div>
+          <div style={{ fontSize: 12, color: '#75655c' }}>{r.email || r.phone}</div>
         </div>
       ),
     },
@@ -224,8 +224,8 @@ const RepeatedLeadsTable = () => {
           <Tag color="purple" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {r.adset_name || 'Unknown adset'}
           </Tag>
-          <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>{r.campaign_name || ''}</div>
-          <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 1 }}>
+          <div style={{ fontSize: 11, color: '#75655c', marginTop: 2 }}>{r.campaign_name || ''}</div>
+          <div style={{ fontSize: 11, color: '#8c7d74', marginTop: 1 }}>
             {r.created_at ? parseUTC(r.created_at).format('DD/MM/YYYY') : '—'}
           </div>
         </div>
@@ -238,8 +238,8 @@ const RepeatedLeadsTable = () => {
           <Tag color="volcano" style={{ maxWidth: 215, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {r.last_submission_adset}
           </Tag>
-          <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>{r.last_submission_campaign || ''}</div>
-          <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 1 }}>
+          <div style={{ fontSize: 11, color: '#75655c', marginTop: 2 }}>{r.last_submission_campaign || ''}</div>
+          <div style={{ fontSize: 11, color: '#8c7d74', marginTop: 1 }}>
             {r.last_submission_tab ? `Tab: ${r.last_submission_tab}` : ''}
             {r.last_submission_date ? ` · ${dayjs(r.last_submission_date).format('DD/MM/YYYY')}` : ''}
           </div>
@@ -328,7 +328,7 @@ const DailyBreakdownTab = ({ adsets }) => {
       render: v => (
         <div>
           <Text strong>{fmtDate(v)}</Text>
-          <div style={{ fontSize: 11, color: '#9ca3af' }}>{dayjs(v).format('ddd, DD/MM')}</div>
+          <div style={{ fontSize: 11, color: '#8c7d74' }}>{dayjs(v).format('ddd, DD/MM')}</div>
         </div>
       ),
     },
@@ -352,7 +352,7 @@ const DailyBreakdownTab = ({ adsets }) => {
       title: 'New Leads', dataIndex: 'new_leads', key: 'new', width: 100,
       sorter: (a, b) => a.new_leads - b.new_leads,
       render: v => v > 0
-        ? <Badge count={v} color="#1677ff" overflowCount={999} />
+        ? <Badge count={v} color="#c25100" overflowCount={999} />
         : <Text type="secondary">0</Text>,
     },
     {
@@ -394,7 +394,7 @@ const DailyBreakdownTab = ({ adsets }) => {
                 <Space wrap>
                   <Tag color="blue"   style={{ fontWeight: 600 }}>{d.new      || 0} New</Tag>
                   <Tag color="orange" style={{ fontWeight: 600 }}>{d.repeated || 0} Repeated</Tag>
-                  <Tag style={{ fontWeight: 700, background: '#f0f4ff', color: '#1677ff', border: 'none' }}>
+                  <Tag style={{ fontWeight: 700, background: '#faf7f5', color: '#c25100', border: 'none' }}>
                     {d.total || 0} Total
                   </Tag>
                 </Space>
@@ -468,7 +468,7 @@ const DailyBreakdownTab = ({ adsets }) => {
                 <Text strong>Page Total</Text>
               </Table.Summary.Cell>
               <Table.Summary.Cell>
-                <Text strong style={{ color: '#1677ff' }}>{totalNew}</Text>
+                <Text strong style={{ color: '#c25100' }}>{totalNew}</Text>
               </Table.Summary.Cell>
               <Table.Summary.Cell>
                 <Text strong style={{ color: '#f97316' }}>{totalRep}</Text>
@@ -595,7 +595,7 @@ const MetaLeadsPage = () => {
     },
     {
       title: 'Ad Name', dataIndex: 'ad_name', key: 'ad_name', ellipsis: true,
-      render: v => v ? <Text style={{ fontSize: 12, color: '#6366f1' }}>{v}</Text> : <Text type="secondary">—</Text>,
+      render: v => v ? <Text style={{ fontSize: 12, color: '#8a4b2a' }}>{v}</Text> : <Text type="secondary">—</Text>,
     },
     {
       title: 'Platform', dataIndex: 'source', key: 'source', width: 110,
@@ -607,11 +607,11 @@ const MetaLeadsPage = () => {
       render: v => <Tag color="blue" style={{ fontWeight: 700 }}>{v}</Tag>,
     },
     { title: 'Fresh',      dataIndex: 'fresh',         key: 'fresh',    width: 70,
-      render: v => (v || 0) > 0 ? <Badge count={v} color="#1677ff" /> : <Text type="secondary">0</Text> },
+      render: v => (v || 0) > 0 ? <Badge count={v} color="#c25100" /> : <Text type="secondary">0</Text> },
     { title: 'Follow Up',  dataIndex: 'follow_up',     key: 'follow_up',width: 90,
       render: v => (v || 0) > 0 ? <Badge count={v} color="#f59e0b" /> : <Text type="secondary">0</Text> },
     { title: 'Interested', dataIndex: 'interested',    key: 'interested',width: 90,
-      render: v => (v || 0) > 0 ? <Badge count={v} color="#06b6d4" /> : <Text type="secondary">0</Text> },
+      render: v => (v || 0) > 0 ? <Badge count={v} color="#4d7c5a" /> : <Text type="secondary">0</Text> },
     { title: 'Enrolled',   dataIndex: 'enrolled',      key: 'enrolled', width: 80,
       render: v => (v || 0) > 0 ? <Badge count={v} color="#10b981" /> : <Text type="secondary">0</Text> },
     { title: 'Not Int.',   dataIndex: 'not_interested',key: 'not_int',  width: 80,
@@ -637,7 +637,7 @@ const MetaLeadsPage = () => {
   ];
 
   return (
-    <div style={{ padding: '24px', maxWidth: 1400, margin: '0 auto' }}>
+    <div style={{ maxWidth: 1400, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
@@ -657,7 +657,7 @@ const MetaLeadsPage = () => {
             loading={syncMutation.isPending}
             disabled={status?.sync_status === 'running'}
             onClick={() => syncMutation.mutate()}
-            style={{ background: '#1877f2', borderColor: '#1877f2' }}
+            
           >
             {status?.sync_status === 'running' ? 'Syncing…' : 'Sync Now'}
           </Button>
@@ -665,14 +665,14 @@ const MetaLeadsPage = () => {
       </div>
 
       {/* Status card */}
-      <Card style={{ marginBottom: 20, background: '#f8faff', border: '1px solid #d0e4ff' }}>
+      <Card style={{ marginBottom: 20, background: '#faf7f5', border: '1px solid #ffdcc0' }}>
         {statusLoading ? <Spin /> : (
           <Row gutter={24} align="middle">
             <Col flex="auto">
               <Space direction="vertical" size={2}>
                 <Space>
                   {status?.sync_status === 'running'
-                    ? <SyncOutlined spin style={{ color: '#1877f2' }} />
+                    ? <SyncOutlined spin style={{ color: '#d95f00' }} />
                     : status?.enabled
                       ? <CheckCircleOutlined style={{ color: '#10b981' }} />
                       : <ExclamationCircleOutlined style={{ color: '#f59e0b' }} />}
@@ -697,7 +697,7 @@ const MetaLeadsPage = () => {
             </Col>
             <Col>
               <Space size={4}>
-                <ClockCircleOutlined style={{ color: '#6b7280' }} />
+                <ClockCircleOutlined style={{ color: '#75655c' }} />
                 <Text type="secondary">
                   Last synced: {status?.last_synced_at ? dayjs(status.last_synced_at).fromNow() : 'Never'}
                 </Text>
@@ -717,8 +717,8 @@ const MetaLeadsPage = () => {
       {/* Summary stats */}
       <Row gutter={16} style={{ marginBottom: 24 }}>
         {[
-          { title: 'Total Meta Leads',   value: total,        icon: <TeamOutlined />,        color: '#1877f2' },
-          { title: 'Ad Sets',            value: adSetCount,   icon: <BarChartOutlined />,    color: '#8b5cf6' },
+          { title: 'Total Meta Leads',   value: total,        icon: <TeamOutlined />,        color: '#c25100' },
+          { title: 'Ad Sets',            value: adSetCount,   icon: <BarChartOutlined />,    color: '#8a4b2a' },
           { title: 'Fresh / Uncontacted',value: freshLeads,   icon: <ClockCircleOutlined />, color: '#f59e0b' },
           { title: 'Enrolled',           value: enrolled,     icon: <DollarCircleOutlined />,color: '#10b981' },
           { title: 'Repeated Leads',     value: repeatedCount,icon: <RetweetOutlined />,     color: '#f97316' },

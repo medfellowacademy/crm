@@ -53,7 +53,7 @@ export function PaymentActivity({ leadId, compact = false }) {
         <>
           {comments.length === 0 && payments.length === 0 && <Text type="secondary">No comments or payments recorded yet.</Text>}
           {comments.map((c) => (
-            <div key={`c${c.id}`} style={{ padding: '6px 0', borderBottom: '1px solid #e5e7eb' }}>
+            <div key={`c${c.id}`} style={{ padding: '6px 0', borderBottom: '1px solid #f1ebe7' }}>
               <div style={{ whiteSpace: 'pre-wrap' }}>{c.note}</div>
               <Text type="secondary">
                 {c.created_by} · {parseUTC(c.created_at).format('DD/MM/YYYY, h:mm A')}
@@ -66,10 +66,10 @@ export function PaymentActivity({ leadId, compact = false }) {
             <div style={{ marginTop: 10 }}>
               <Text strong style={{ fontSize: 12 }}>Payments recorded</Text>
               {payments.map((p) => (
-                <div key={`p${p.id}`} style={{ padding: '4px 0', borderBottom: '1px solid #e5e7eb' }}>
+                <div key={`p${p.id}`} style={{ padding: '4px 0', borderBottom: '1px solid #f1ebe7' }}>
                   <b>{fmt(p.amount)}</b> · EMI {Number(p.emi_index) + 1} · {dayjs(p.paid_on).format('DD/MM/YYYY')}
                   {p.method ? ` · ${p.method}` : ''} <Text type="secondary">· {p.recorded_by}</Text>
-                  {p.note ? <div style={{ color: '#6b7280' }}>{p.note}</div> : null}
+                  {p.note ? <div style={{ color: '#75655c' }}>{p.note}</div> : null}
                 </div>
               ))}
             </div>

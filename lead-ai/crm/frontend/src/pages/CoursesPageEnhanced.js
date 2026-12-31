@@ -139,20 +139,20 @@ const CoursesPageEnhanced = () => {
     const colors = {
       'Pediatrics': '#ff85c0',
       'Orthopaedics': '#95de64',
-      'Radiology': '#5cdbd3',
+      'Radiology': '#8fb39b',
       'Dermatology': '#ffc069',
       'Obs & Gynae': '#ff7875',
       'Cardiology': '#ff4d4f',
-      'Oncology': '#722ed1',
-      'Endocrinology': '#13c2c2',
-      'Surgery': '#2f54eb',
+      'Oncology': '#8a4b2a',
+      'Endocrinology': '#4d7c5a',
+      'Surgery': '#9a3f00',
       'Medicine': '#52c41a',
-      'Urology': '#1890ff',
+      'Urology': '#c25100',
       'Gastroenterology': '#faad14',
       'Dental': '#eb2f96',
       'Reproductive': '#f759ab',
     };
-    return colors[category] || '#1890ff';
+    return colors[category] || '#c25100';
   };
 
   // Open course details modal
@@ -174,7 +174,7 @@ const CoursesPageEnhanced = () => {
           style={{ cursor: 'pointer' }}
           onClick={() => showCourseDetails(record)}
         >
-          <div style={{ fontWeight: 600, marginBottom: 4, color: '#1890ff' }}>
+          <div style={{ fontWeight: 600, marginBottom: 4, color: '#c25100' }}>
             <BookOutlined style={{ marginRight: 8, color: getCategoryColor(record.category) }} />
             {text}
             <EyeOutlined style={{ marginLeft: 8, fontSize: 12 }} />
@@ -208,7 +208,7 @@ const CoursesPageEnhanced = () => {
       width: 120,
       render: (duration) => (
         <div>
-          <ClockCircleOutlined style={{ marginRight: 6, color: '#1890ff' }} />
+          <ClockCircleOutlined style={{ marginRight: 6, color: '#c25100' }} />
           <Text>{duration}</Text>
         </div>
       ),
@@ -330,7 +330,7 @@ const CoursesPageEnhanced = () => {
         position: 'absolute', 
         top: 16, 
         right: 16, 
-        background: 'rgba(24, 144, 255, 0.1)',
+        background: 'rgba(217,95,0, 0.1)',
         borderRadius: '50%',
         width: 32,
         height: 32,
@@ -338,7 +338,7 @@ const CoursesPageEnhanced = () => {
         alignItems: 'center',
         justifyContent: 'center'
       }}>
-        <EyeOutlined style={{ color: '#1890ff' }} />
+        <EyeOutlined style={{ color: '#c25100' }} />
       </div>
     </Card>
   );
@@ -406,12 +406,12 @@ const CoursesPageEnhanced = () => {
               </Card>
             </Col>
             <Col span={8}>
-              <Card size="small" style={{ background: '#e6f7ff', border: '1px solid #91d5ff' }}>
+              <Card size="small" style={{ background: '#fff1e5', border: '1px solid #ffcfa3' }}>
                 <Statistic
                   title="Course Fee"
                   value={`₹${(selectedCourse.price / 100000).toFixed(2)}L`}
-                  prefix={<DollarOutlined style={{ color: '#1890ff' }} />}
-                  valueStyle={{ color: '#1890ff', fontSize: 20 }}
+                  prefix={<DollarOutlined style={{ color: '#c25100' }} />}
+                  valueStyle={{ color: '#c25100', fontSize: 20 }}
                 />
               </Card>
             </Col>
@@ -473,7 +473,7 @@ const CoursesPageEnhanced = () => {
           <Divider />
 
           <div style={{ 
-            background: '#f0f2f5', 
+            background: '#f4f2f1', 
             padding: 20, 
             borderRadius: 8,
             marginTop: 24 
@@ -506,7 +506,7 @@ const CoursesPageEnhanced = () => {
   };
 
   return (
-    <div style={{ padding: '24px', background: '#f0f2f5', minHeight: '100vh' }}>
+    <div>
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={12} md={6}>
           <Card size="small">
@@ -514,7 +514,7 @@ const CoursesPageEnhanced = () => {
               title="Total Courses"
               value={stats.total}
               prefix={<BookOutlined />}
-              valueStyle={{ color: '#1890ff', fontSize: 24 }}
+              valueStyle={{ color: '#c25100', fontSize: 24 }}
             />
           </Card>
         </Col>
@@ -524,7 +524,7 @@ const CoursesPageEnhanced = () => {
               title="Categories"
               value={stats.categories}
               prefix={<AppstoreOutlined />}
-              valueStyle={{ color: '#722ed1', fontSize: 24 }}
+              valueStyle={{ color: '#8a4b2a', fontSize: 24 }}
             />
           </Card>
         </Col>

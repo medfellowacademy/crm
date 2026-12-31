@@ -36,7 +36,7 @@ export const followUpInfo = (card, now = dayjs()) => {
   return { color: 'blue', text: due.format('DD/MM'), title: `Follow-up ${due.format('DD/MM/YYYY, hh:mm A')}` };
 };
 
-export const scoreColor = (score) => (score >= 70 ? '#16a34a' : score >= 40 ? '#d97706' : '#6b7280');
+export const scoreColor = (score) => (score >= 70 ? '#16a34a' : score >= 40 ? '#d97706' : '#75655c');
 
 // Move one card between stages in the cached board without waiting for the server: the card leaves
 // its column and lands at the top of the new one, and both counts shift by one. Values and overdue

@@ -11,7 +11,7 @@ import { dashboardAPI, adminAPI, counselorsAPI } from '../../api/api';
 
 const { Text, Title } = Typography;
 
-const STAGE_COLORS = { Fresh: '#94a3b8', 'Follow Up': '#f59e0b', Warm: '#fbbf24', Hot: '#ef4444', Enrolled: '#10b981' };
+const STAGE_COLORS = { Fresh: '#8c7d74', 'Follow Up': '#f59e0b', Warm: '#fbbf24', Hot: '#ef4444', Enrolled: '#10b981' };
 
 const KpiCard = ({ title, value, sub, icon: Icon, color }) => (
   <Card style={{ borderRadius: 12 }}>
@@ -86,7 +86,7 @@ const SalesDashboard = () => {
 
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={24} sm={12} lg={6}>
-          <KpiCard title="Total Leads" value={(stats?.total_leads || 0).toLocaleString()} icon={Users} color="#3b82f6" />
+          <KpiCard title="Total Leads" value={(stats?.total_leads || 0).toLocaleString()} icon={Users} color="#c25100" />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <KpiCard title="Hot Leads" value={stats?.hot_leads || 0} icon={Flame} color="#ef4444" />
@@ -98,7 +98,7 @@ const SalesDashboard = () => {
           <KpiCard
             title="Leads Today" value={stats?.leads_today || 0}
             sub={`${stats?.leads_this_week || 0} this week`}
-            icon={CalendarClock} color="#8b5cf6"
+            icon={CalendarClock} color="#8a4b2a"
           />
         </Col>
       </Row>
@@ -119,7 +119,7 @@ const SalesDashboard = () => {
                   <YAxis type="category" dataKey="stage" width={80} tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Bar dataKey="count" radius={[0, 6, 6, 0]}>
-                    {funnel.map((f, i) => <Cell key={i} fill={STAGE_COLORS[f.stage] || '#6366f1'} />)}
+                    {funnel.map((f, i) => <Cell key={i} fill={STAGE_COLORS[f.stage] || '#8a4b2a'} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

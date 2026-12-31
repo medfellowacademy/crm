@@ -13,12 +13,12 @@ const { Text } = Typography;
 const CHANNEL_META = {
   meta_ads:     { label: 'Meta Ad',       color: '#1877F2', icon: <RetweetOutlined /> },
   google_sheet: { label: 'Meta / Sheet',  color: '#0F9D58', icon: <RetweetOutlined /> },
-  website:      { label: 'Website',       color: '#7C3AED', icon: <GlobalOutlined /> },
-  manual:       { label: 'Manual entry',  color: '#2563EB', icon: <FormOutlined /> },
+  website:      { label: 'Website',       color: '#8a4b2a', icon: <GlobalOutlined /> },
+  manual:       { label: 'Manual entry',  color: '#c25100', icon: <FormOutlined /> },
   bulk_import:  { label: 'Bulk import',   color: '#D97706', icon: <CloudUploadOutlined /> },
-  api:          { label: 'API',           color: '#0891B2', icon: <ApiOutlined /> },
+  api:          { label: 'API',           color: '#4d7c5a', icon: <ApiOutlined /> },
   whatsapp:     { label: 'WhatsApp',      color: '#25D366', icon: <WhatsAppOutlined /> },
-  unknown:      { label: 'Unknown',       color: '#6B7280', icon: <FileSearchOutlined /> },
+  unknown:      { label: 'Unknown',       color: '#75655c', icon: <FileSearchOutlined /> },
 };
 
 const MATCH_LABEL = {
@@ -70,7 +70,7 @@ export default function SubmissionTimeline({ leadId }) {
                 </Tooltip>
               )}
             </div>
-            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: '#75655c', marginTop: 2 }}>
               {fmt(s.occurred_at)} · {MATCH_LABEL[s.matched_on] || s.matched_on || ''}
             </div>
             <div style={{ fontSize: 12, marginTop: 4, lineHeight: 1.7 }}>
@@ -82,7 +82,7 @@ export default function SubmissionTimeline({ leadId }) {
                 <span style={{ marginRight: 10 }}>Owner then: <Text strong>{s.assigned_to_snapshot}</Text></span>
               )}
             </div>
-            {s.note && <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 2 }}>{s.note}</div>}
+            {s.note && <div style={{ fontSize: 12, color: '#8c7d74', marginTop: 2 }}>{s.note}</div>}
           </div>
         ),
       };

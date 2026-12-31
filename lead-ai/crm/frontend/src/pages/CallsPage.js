@@ -121,7 +121,7 @@ export default function CallsPage() {
   ];
 
   return (
-    <div style={{ padding: 16 }}>
+    <div>
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
         <Space wrap>
           <Segmented options={PERIODS} value={period} onChange={setPeriod} />
@@ -163,7 +163,7 @@ export default function CallsPage() {
                     <YAxis allowDecimals={false} />
                     <RTooltip labelFormatter={(d) => dayjs(d).format('ddd, DD/MM')} />
                     <Legend />
-                    <Bar dataKey="made" name="Made" fill="#91caff" />
+                    <Bar dataKey="made" name="Made" fill="#ffc08c" />
                     <Line dataKey="connected" name="Connected" stroke="#389e0d" strokeWidth={2} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -178,7 +178,7 @@ export default function CallsPage() {
                   <YAxis allowDecimals={false} />
                   <RTooltip labelFormatter={(h) => `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`} />
                   <Legend />
-                  <Bar dataKey="made" name="Made" fill="#91caff" />
+                  <Bar dataKey="made" name="Made" fill="#ffc08c" />
                   <Bar dataKey="connected" name="Connected" fill="#52c41a" />
                 </BarChart>
               </ResponsiveContainer>

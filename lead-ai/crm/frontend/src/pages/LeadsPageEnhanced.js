@@ -149,7 +149,7 @@ const makeDateFilter = (fieldKey) => ({
       return d.isBetween(dayjs(range[0]).startOf('day'), dayjs(range[1]).endOf('day'), null, '[]');
     return true;
   },
-  filterIcon: filtered => <CalendarOutlined style={{ color: filtered ? '#1890ff' : undefined }} />,
+  filterIcon: filtered => <CalendarOutlined style={{ color: filtered ? '#c25100' : undefined }} />,
 });
 
 // ── Date column filter → server param translator ──────────────────────────
@@ -1244,7 +1244,7 @@ const LeadsPageEnhanced = () => {
         </div>
       ),
       onFilter: (v, r) => (r.full_name + ' ' + r.phone).toLowerCase().includes(v.toLowerCase()),
-      filterIcon: f => <SearchOutlined style={{ color: f ? '#1890ff' : undefined }} />,
+      filterIcon: f => <SearchOutlined style={{ color: f ? '#c25100' : undefined }} />,
       render: (_, r) => {
         // Compute decay risk badge
         let decayBadge = null;
@@ -1391,7 +1391,7 @@ const LeadsPageEnhanced = () => {
                 <>
                   <Divider style={{ margin: '4px 0' }} />
                   <div
-                    style={{ padding: '6px 12px', cursor: 'pointer', color: '#1677ff' }}
+                    style={{ padding: '6px 12px', cursor: 'pointer', color: '#c25100' }}
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => {
                       inlineUpdate(r.lead_id, 'course_interested', inlineCourseSearch.trim());
@@ -1518,7 +1518,7 @@ const LeadsPageEnhanced = () => {
       render: (score) => (
         <div>
           <Progress percent={score || 0} size="small"
-            strokeColor={{ '0%': '#108ee9', '50%': '#87d068', '100%': '#ff4d4f' }}
+            strokeColor={{ '0%': '#ff8527', '50%': '#87d068', '100%': '#ff4d4f' }}
             format={p => `${p?.toFixed(0)}`} />
         </div>
       ),
@@ -1686,7 +1686,7 @@ const LeadsPageEnhanced = () => {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
+    <div>
 
       {/* ══════════════════════════════════════════════════════════════════════
           FIELD MAPPING MODAL (NEW)
@@ -1705,13 +1705,13 @@ const LeadsPageEnhanced = () => {
       {/* ── Stats Row ── */}
       <Row gutter={[12, 12]} style={{ marginBottom: 20 }}>
         {[
-          { label: 'Total Leads', value: stats.total, icon: <TeamOutlined />, color: '#1890ff' },
+          { label: 'Total Leads', value: stats.total, icon: <TeamOutlined />, color: '#c25100' },
           { label: 'Hot 🔥', value: stats.hot, icon: <FireOutlined />, color: '#ff4d4f' },
           { label: 'Warm ⚡', value: stats.warm, icon: <ThunderboltOutlined />, color: '#faad14' },
           { label: 'Enrolled ✅', value: stats.enrolled, icon: <StarOutlined />, color: '#52c41a' },
-          { label: 'Follow-up Today', value: stats.followUpToday, icon: <CalendarOutlined />, color: '#722ed1' },
+          { label: 'Follow-up Today', value: stats.followUpToday, icon: <CalendarOutlined />, color: '#8a4b2a' },
           { label: 'Overdue ⚠️', value: stats.overdue, icon: <ClockCircleOutlined />, color: stats.overdue > 0 ? '#ff4d4f' : '#8c8c8c' },
-          { label: 'Avg Score', value: stats.avgScore == null ? null : `${stats.avgScore}`, icon: null, color: '#13c2c2' },
+          { label: 'Avg Score', value: stats.avgScore == null ? null : `${stats.avgScore}`, icon: null, color: '#4d7c5a' },
           { label: 'Revenue', value: stats.revenue == null ? null : `₹${(stats.revenue / 1000).toFixed(0)}K`, icon: null, color: '#52c41a' },
         ].map(({ label, value, icon, color }) => (
           <Col xs={12} sm={8} md={6} lg={3} key={label}>
@@ -1728,9 +1728,9 @@ const LeadsPageEnhanced = () => {
         title={
           <Space>
             <Title level={4} style={{ margin: 0 }}>Lead Management</Title>
-            <Badge count={totalLeads} style={{ backgroundColor: '#1890ff' }} />
+            <Badge count={totalLeads} style={{ backgroundColor: '#c25100' }} />
             {isFetching && !isLoading && (
-              <span style={{ fontSize: 12, color: '#1890ff', fontWeight: 400 }}>
+              <span style={{ fontSize: 12, color: '#c25100', fontWeight: 400 }}>
                 <SyncOutlined spin style={{ marginRight: 4 }} />refreshing…
               </span>
             )}
@@ -1753,7 +1753,7 @@ const LeadsPageEnhanced = () => {
               value={searchText}
               onChange={e => { setSearchText(e.target.value); try { sessionStorage.setItem('leadsEnhanced_searchText', e.target.value); } catch {} }} 
               prefix={<SearchOutlined />}
-              suffix={searchText !== debouncedSearch && <SyncOutlined spin style={{ color: '#1890ff' }} />}
+              suffix={searchText !== debouncedSearch && <SyncOutlined spin style={{ color: '#c25100' }} />}
             />
             <Tooltip title={activeAdvFilters ? `${activeAdvFilters} filters active` : 'Advanced Filters'}>
               <Badge count={activeAdvFilters} size="small">
@@ -1965,7 +1965,7 @@ const LeadsPageEnhanced = () => {
               }
             />
             <Dragger beforeUpload={handleFileRead} accept=".csv,.xlsx,.xls,.ods" showUploadList={false}>
-              <p className="ant-upload-drag-icon"><UploadOutlined style={{ fontSize: 48, color: '#1890ff' }} /></p>
+              <p className="ant-upload-drag-icon"><UploadOutlined style={{ fontSize: 48, color: '#c25100' }} /></p>
               <p className="ant-upload-text">Click or drag file here to upload</p>
               <p className="ant-upload-hint">Supports CSV, Excel (.xlsx, .xls), and ODS. Max 5,000 rows.</p>
             </Dragger>
@@ -2073,13 +2073,13 @@ const LeadsPageEnhanced = () => {
                           }}>
                             <div>
                               <Text strong style={{ fontSize: 13 }}>{e.name}</Text>
-                              <span style={{ marginLeft: 8, fontSize: 12, color: '#6b7280' }}>Row {e.row}</span>
+                              <span style={{ marginLeft: 8, fontSize: 12, color: '#75655c' }}>Row {e.row}</span>
                               {e.existing_lead_id && (
                                 <Tag style={{ marginLeft: 8 }} color="blue">{e.existing_lead_id}</Tag>
                               )}
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 12, color: '#374151' }}>
+                              <div style={{ fontSize: 12, color: '#4a3b32' }}>
                                 <span style={{ fontWeight: 600 }}>Owner: </span>
                                 <Tag color={e.existing_owner && e.existing_owner !== 'Unassigned' ? 'purple' : 'default'}>
                                   {e.existing_owner || 'Unassigned'}
@@ -2289,7 +2289,7 @@ const LeadsPageEnhanced = () => {
                         <>
                           <Divider style={{ margin: '4px 0' }} />
                           <div
-                            style={{ padding: '6px 12px', cursor: 'pointer', color: '#1677ff' }}
+                            style={{ padding: '6px 12px', cursor: 'pointer', color: '#c25100' }}
                             onMouseDown={e => e.preventDefault()}
                             onClick={() => {
                               form.setFieldsValue({ course_interested: addCourseSearch.trim() });
@@ -2488,7 +2488,7 @@ const LeadsPageEnhanced = () => {
                     <>
                       <Divider style={{ margin: '4px 0' }} />
                       <div
-                        style={{ padding: '6px 12px', cursor: 'pointer', color: '#1677ff' }}
+                        style={{ padding: '6px 12px', cursor: 'pointer', color: '#c25100' }}
                         onMouseDown={e => e.preventDefault()}
                         onClick={() => {
                           bulkForm.setFieldsValue({ course_interested: bulkCourseSearch.trim() });
@@ -2812,7 +2812,7 @@ const LeadsPageEnhanced = () => {
         }
       >
         {(repeatedData?.total || 0) === 0 ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: '#6b7280' }}>
+          <div style={{ textAlign: 'center', padding: '60px 0', color: '#75655c' }}>
             <CheckCircleOutlined style={{ fontSize: 48, color: '#10b981', marginBottom: 12 }} />
             <div style={{ fontSize: 16, fontWeight: 600 }}>No repeated leads</div>
             <div style={{ fontSize: 13, marginTop: 4 }}>Nobody has submitted an enquiry more than once yet.</div>
@@ -2850,17 +2850,17 @@ const LeadsPageEnhanced = () => {
                   ),
                   label: (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <Avatar size={28} style={{ background: '#1677ff', flexShrink: 0 }}>
+                      <Avatar size={28} style={{ background: '#c25100', flexShrink: 0 }}>
                         {(lead.full_name || '?')[0].toUpperCase()}
                       </Avatar>
                       <span style={{ fontWeight: 600, fontSize: 13 }}>{lead.full_name}</span>
                       <Tag color="volcano" style={{ fontSize: 11 }}>Repeated ×{lead.submission_count || 2}</Tag>
                       <Tag color={statusColor} style={{ fontSize: 11 }}>{lead.status}</Tag>
-                      <span style={{ fontSize: 11, color: '#6b7280' }}>
+                      <span style={{ fontSize: 11, color: '#75655c' }}>
                         <UserOutlined /> {lead.assigned_to || 'Unassigned'}
                       </span>
                       {lead.last_submission_at && (
-                        <span style={{ fontSize: 11, color: '#9ca3af' }}>
+                        <span style={{ fontSize: 11, color: '#8c7d74' }}>
                           last {dayjs(lead.last_submission_at).fromNow()}
                         </span>
                       )}
@@ -2868,7 +2868,7 @@ const LeadsPageEnhanced = () => {
                   ),
                   children: (
                     <>
-                      <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 10, lineHeight: 1.9 }}>
+                      <div style={{ fontSize: 12, color: '#75655c', marginBottom: 10, lineHeight: 1.9 }}>
                         {lead.phone && <span style={{ marginRight: 12 }}>📞 {lead.phone}</span>}
                         {lead.email && <span style={{ marginRight: 12 }}>✉ {lead.email}</span>}
                         {lead.course_interested && <span style={{ marginRight: 12 }}>📚 {lead.course_interested}</span>}

@@ -21,7 +21,7 @@ import { parseUtc } from '../features/pipeline/pipelineUtils';
 const { Text, Title } = Typography;
 const { TextArea } = Input;
 
-const segmentColor = { Hot: '#f5222d', Warm: '#fa8c16', Cold: '#1890ff', Junk: '#8c8c8c' };
+const segmentColor = { Hot: '#f5222d', Warm: '#fa8c16', Cold: '#c25100', Junk: '#8c8c8c' };
 const statusColor = {
   Fresh: 'blue', 'Follow Up': 'orange', Warm: 'volcano', Hot: 'red', Enrolled: 'green', 'Will Enroll Later': 'gold',
   'Not Interested': 'default', Dropped: 'volcano', Junk: 'default', 'Not Answering': 'warning',
@@ -96,7 +96,7 @@ function QuickActionModal({ lead, onClose, onDone }) {
       okButtonProps={{ disabled: !!problem }}
       title={
         <Space>
-          <Avatar style={{ background: segmentColor[lead.ai_segment] || '#1890ff' }}>{lead.full_name?.charAt(0)}</Avatar>
+          <Avatar style={{ background: segmentColor[lead.ai_segment] || '#c25100' }}>{lead.full_name?.charAt(0)}</Avatar>
           <span>{lead.full_name}</span>
           {lead.ai_segment && <Tag color={segmentColor[lead.ai_segment]}>{lead.ai_segment}</Tag>}
         </Space>
@@ -173,7 +173,7 @@ function LeadRow({ lead, tab, rank, onLog, onChat, onSnooze }) {
     : overdue ? `${lead.days_overdue} day${lead.days_overdue === 1 ? '' : 's'} overdue · was ${due.format('DD/MM, hh:mm A')}`
       : tab === 'today' ? `Due ${due.format('hh:mm A')}${lead.due_passed ? ' · time passed' : ''}`
         : `Due ${due.format('ddd DD/MM, hh:mm A')}`;
-  const accent = overdue ? '#f5222d' : lead.due_passed ? '#fa8c16' : segmentColor[lead.ai_segment] || '#1890ff';
+  const accent = overdue ? '#f5222d' : lead.due_passed ? '#fa8c16' : segmentColor[lead.ai_segment] || '#c25100';
   const snoozeItems = quickDates.map((q, i) => ({ key: String(i), label: q.label }));
 
   return (
@@ -188,7 +188,7 @@ function LeadRow({ lead, tab, rank, onLog, onChat, onSnooze }) {
               </div>
             </Tooltip>
           )}
-          <Avatar size={38} style={{ background: segmentColor[lead.ai_segment] || '#1890ff', flexShrink: 0 }}>{lead.full_name?.charAt(0)}</Avatar>
+          <Avatar size={38} style={{ background: segmentColor[lead.ai_segment] || '#c25100', flexShrink: 0 }}>{lead.full_name?.charAt(0)}</Avatar>
         </Col>
 
         <Col flex="auto" style={{ minWidth: 0 }}>
@@ -376,10 +376,10 @@ export default function FollowupTodayPage() {
   }
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
+    <div>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <Title level={3} style={{ margin: 0 }}><CalendarOutlined style={{ color: '#1890ff', marginRight: 8 }} />Follow-ups</Title>
+          <Title level={3} style={{ margin: 0 }}><CalendarOutlined style={{ color: '#c25100', marginRight: 8 }} />Follow-ups</Title>
           <Text type="secondary">{dayjs().format('dddd, DD/MM/YYYY')}{dataUpdatedAt ? ` · updated ${dayjs(dataUpdatedAt).format('hh:mm:ss A')}` : ''}</Text>
         </div>
         <Space wrap>
@@ -400,8 +400,8 @@ export default function FollowupTodayPage() {
 
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         <Col xs={12} md={6}><Tile label="Overdue" value={counts?.overdue} color="#f5222d" icon={<WarningOutlined />} active={tab === 'overdue'} onClick={() => pickTab('overdue')} hint="date already passed" /></Col>
-        <Col xs={12} md={6}><Tile label="Due today" value={counts?.today} color="#1890ff" icon={<CalendarOutlined />} active={tab === 'today'} onClick={() => pickTab('today')} /></Col>
-        <Col xs={12} md={6}><Tile label="Next 7 days" value={counts?.upcoming} color="#722ed1" icon={<FieldTimeOutlined />} active={tab === 'upcoming'} onClick={() => pickTab('upcoming')} /></Col>
+        <Col xs={12} md={6}><Tile label="Due today" value={counts?.today} color="#c25100" icon={<CalendarOutlined />} active={tab === 'today'} onClick={() => pickTab('today')} /></Col>
+        <Col xs={12} md={6}><Tile label="Next 7 days" value={counts?.upcoming} color="#8a4b2a" icon={<FieldTimeOutlined />} active={tab === 'upcoming'} onClick={() => pickTab('upcoming')} /></Col>
         <Col xs={12} md={6}><Tile label="No follow-up set" value={counts?.unscheduled} color="#fa8c16" icon={<ClockCircleOutlined />} active={tab === 'unscheduled'} onClick={() => pickTab('unscheduled')} hint="working leads with no next step" /></Col>
       </Row>
 

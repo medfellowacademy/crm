@@ -15,7 +15,7 @@ import { BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, XAxis, YAxis, Cart
 import { dashboardAPI, analyticsAPI, leadsAPI } from '../api/api';
 import CounselorPerformanceWidget from '../components/CounselorPerformanceWidget';
 
-const SEGMENT_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#6b7280'];
+const SEGMENT_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#75655c'];
 
 const StatCard = ({ title, value, icon: Icon, trend, color, trendLabel = 'vs last period' }) => (
   <motion.div
@@ -147,7 +147,7 @@ const ProfessionalDashboard = () => {
       title: 'Total Leads',
       value: stats?.total_leads?.toLocaleString() || '0',
       icon: Users,
-      color: '#3b82f6',
+      color: '#c25100',
       trend: trends.total_leads,
     },
     {
@@ -238,8 +238,8 @@ const ProfessionalDashboard = () => {
             <AreaChart data={revenueByCountry || []}>
               <defs>
                 <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  <stop offset="5%" stopColor="#c25100" stopOpacity={0.3}/>
+                  <stop offset="95%" stopColor="#c25100" stopOpacity={0}/>
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -256,7 +256,7 @@ const ProfessionalDashboard = () => {
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="#3b82f6"
+                stroke="#c25100"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#colorRevenue)"
@@ -281,7 +281,7 @@ const ProfessionalDashboard = () => {
                 fontSize: 12,
               }}
             />
-            <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+            <Bar dataKey="count" fill="#c25100" radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -308,7 +308,7 @@ const ProfessionalDashboard = () => {
                   width: 40,
                   height: 40,
                   borderRadius: 8,
-                  background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+                  background: 'linear-gradient(135deg, #c25100, #8a4b2a)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

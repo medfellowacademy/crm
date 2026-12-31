@@ -67,13 +67,13 @@ const AuditLogs = () => {
   const getActionColor = (action) => {
     const colors = {
       create: '#10b981',
-      update: '#3b82f6',
+      update: '#c25100',
       delete: '#ef4444',
-      view: '#6b7280',
-      login: '#8b5cf6',
+      view: '#75655c',
+      login: '#8a4b2a',
       logout: '#f59e0b',
     };
-    return colors[action] || '#6b7280';
+    return colors[action] || '#75655c';
   };
 
   const formatTimestamp = (timestamp) => {
@@ -110,10 +110,10 @@ const AuditLogs = () => {
   };
 
   return (
-    <div style={{ padding: 'var(--space-6)' }}>
+    <div>
       <div style={{ marginBottom: 'var(--space-6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
-          <Shield size={28} color="#3b82f6" />
+          <Shield size={28} color="#c25100" />
           <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: '600', margin: 0 }}>
             Audit Logs
           </h1>
@@ -125,7 +125,7 @@ const AuditLogs = () => {
 
       {/* Filters */}
       <div style={{
-        background: 'var(--bg-secondary)',
+        background: 'var(--panel)', boxShadow: 'var(--panel-shadow)',
         borderRadius: '12px',
         padding: 'var(--space-4)',
         border: '1px solid var(--border-color)',
@@ -287,7 +287,7 @@ const AuditLogs = () => {
 
       {/* Audit Logs Table */}
       <div style={{
-        background: 'var(--bg-secondary)',
+        background: 'var(--panel)', boxShadow: 'var(--panel-shadow)',
         borderRadius: '12px',
         border: '1px solid var(--border-color)',
         overflow: 'hidden',
@@ -486,15 +486,15 @@ const AuditLogs = () => {
           marginTop: 'var(--space-4)',
           padding: 'var(--space-3)',
           background: '#3b82f615',
-          border: '1px solid #3b82f6',
+          border: '1px solid #c25100',
           borderRadius: '8px',
           display: 'flex',
           gap: 'var(--space-3)',
         }}
       >
-        <AlertCircle size={20} color="#3b82f6" style={{ flexShrink: 0 }} />
+        <AlertCircle size={20} color="#c25100" style={{ flexShrink: 0 }} />
         <div>
-          <div style={{ fontSize: 'var(--text-sm)', fontWeight: '600', color: '#3b82f6', marginBottom: '4px' }}>
+          <div style={{ fontSize: 'var(--text-sm)', fontWeight: '600', color: '#c25100', marginBottom: '4px' }}>
             Compliance & Security
           </div>
           <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>

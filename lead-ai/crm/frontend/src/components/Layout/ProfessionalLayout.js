@@ -2,10 +2,10 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Drawer } from 'antd';
+import { Drawer, Dropdown } from 'antd';
 import {
   Users,
-  ChevronLeft,
+  Menu,
   ChevronDown,
   CalendarClock,
   GitBranch,
@@ -14,8 +14,10 @@ import {
   Phone,
   Search,
   LogOut,
+  Settings,
   ClipboardList,
 } from 'lucide-react';
+import { useClay } from '../../theme';
 import SmartNotifications from '../../features/notifications/SmartNotifications';
 import { isFeatureEnabled } from '../../config/featureFlags';
 import { authAPI, aiSearchAPI, usersAPI, dashboardAPI, coursesAPI, systemAPI } from '../../api/api';
@@ -60,15 +62,7 @@ const SearchBar = () => {
 
   return (
     <>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '8px 16px',
-        background: 'var(--bg-secondary)',
-        borderRadius: 8,
-        width: 320,
-      }}>
+      <div className="bar-search">
         <Search size={16} style={{ color: 'var(--text-tertiary)' }} aria-hidden="true" />
         <input
           type="search"
@@ -80,13 +74,6 @@ const SearchBar = () => {
             if (e.key === 'Enter') {
               handleSearch(query);
             }
-          }}
-          style={{
-            border: 'none',
-            background: 'transparent',
-            fontSize: 'var(--text-sm)',
-            color: 'var(--text-primary)',
-            width: '100%',
           }}
         />
       </div>
@@ -147,7 +134,8 @@ const SearchBar = () => {
 };
 
 const ProfessionalLayout = ({ children }) => {
-  const [collapsed, setCollapsed] = useState(false);
+  useClay();
+  const [menuOpen, setMenuOpen] = useState(false);   // small screens only
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -233,282 +221,88 @@ const ProfessionalLayout = ({ children }) => {
     };
   }).filter(g => g.pages.length > 0);
 
-  // Flat list of everything visible — used for the header title lookup and
-  // for icon-only rendering when the sidebar is collapsed.
-  const allVisibleItems = [
-    ...generalItems,
-    ...deptGroups.flatMap(g => g.pages),
-  ].filter((item, i, arr) => arr.findIndex(x => x.key === item.key) === i);
+  // The top bar: Home, the daily pages of a counselor (or one entry per department), then the rest.
+  const [home, ...others] = generalItems;
+  const daily = counselorItems.filter((i) => i.key !== '/lead-update-activity' && i.key !== '/attendance');
+  const rest = others.filter((i) => !daily.includes(i));
+  const sections = [
+    { key: 'home', label: 'Home', pages: [home] },
+    ...daily.map((i) => ({ key: i.key, label: i.label, pages: [i] })),
+    ...deptGroups.map((g) => ({ key: g.key, label: g.pages.length === 1 ? g.pages[0].label : g.name, name: g.name, pages: g.pages })),
+    { key: 'more', label: 'More', name: 'More', pages: rest },
+  ].filter((x) => x.pages.length > 0);
+  const path = location.pathname.startsWith('/leads/') ? '/leads' : location.pathname;
+  const current = sections.find((x) => x.pages.some((p) => p.key === path));
 
-  // Expand the group containing the current page by default.
-  const [expandedDepts, setExpandedDepts] = useState(() => {
-    const initial = new Set();
-    deptGroups.forEach(g => {
-      if (g.pages.some(p => p.key === location.pathname)) initial.add(g.key);
-    });
-    return initial;
+  const go = (to) => { navigate(to); setMenuOpen(false); };
+  const pageMenu = (pages) => ({
+    selectedKeys: [path],
+    onClick: ({ key }) => go(key),
+    items: pages.map((p) => ({ key: p.key, label: p.label, icon: <p.icon size={16} aria-hidden="true" /> })),
   });
-
-  const toggleDept = (key) => {
-    setExpandedDepts(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      return next;
-    });
-  };
-
-  const navButtonStyle = (isActive) => ({
-    width: '100%',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    padding: collapsed ? '12px' : '10px 16px',
-    marginBottom: 2,
-    borderRadius: 8,
-    border: 'none',
-    background: isActive ? 'var(--bg-tertiary)' : 'transparent',
-    color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-    cursor: 'pointer',
-    fontSize: 'var(--text-sm)',
-    fontWeight: isActive ? 500 : 400,
-    justifyContent: collapsed ? 'center' : 'flex-start',
-  });
-
-  const NavItem = ({ item, indent = false }) => {
-    const Icon = item.icon;
-    const isActive = location.pathname === item.key;
-    return (
-      <motion.button
-        onClick={() => navigate(item.key)}
-        onMouseEnter={() => prefetchRoute(item.key)}
-        whileHover={{ x: 2 }}
-        whileTap={{ scale: 0.98 }}
-        aria-label={item.label}
-        aria-current={isActive ? 'page' : undefined}
-        title={collapsed ? item.label : undefined}
-        style={{ ...navButtonStyle(isActive), paddingLeft: !collapsed && indent ? 28 : undefined }}
-      >
-        <Icon size={indent ? 17 : 20} aria-hidden="true" />
-        {!collapsed && <span>{item.label}</span>}
-      </motion.button>
-    );
-  };
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: 'var(--bg-secondary)' }}>
-      {/* Sidebar */}
-      <motion.aside
-        initial={false}
-        animate={{ width: collapsed ? 64 : 240 }}
-        style={{
-          background: 'var(--bg-primary)',
-          borderRight: '1px solid var(--border)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Logo */}
-        <div style={{ 
-          height: 64, 
-          display: 'flex', 
-          alignItems: 'center', 
-          padding: collapsed ? '0 16px' : '0 24px',
-          borderBottom: '1px solid var(--border)',
-          gap: 12
-        }}>
-          <div style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            background: 'linear-gradient(135deg, var(--accent), #8b5cf6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 18,
-            flexShrink: 0
-          }}>
-            🏥
-          </div>
-          {!collapsed && (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              style={{ 
-                fontSize: 'var(--text-lg)', 
-                fontWeight: 600,
-                color: 'var(--text-primary)'
-              }}
-            >
-              Med CRM
-            </motion.span>
-          )}
-        </div>
-
-        {/* Navigation */}
-        <nav aria-label="Primary" style={{ flex: 1, padding: "16px 8px", overflowY: "auto" }}>
-          {collapsed ? (
-            // Icon-only mode: group headers make no sense, show everything flat
-            allVisibleItems.map(item => <NavItem key={item.key} item={item} />)
-          ) : (
-            <>
-              {generalItems.map(item => <NavItem key={item.key} item={item} />)}
-
-              {deptGroups.map(group => {
-                const GroupIcon = group.icon;
-                const isOpen = expandedDepts.has(group.key);
-                const hasActivePage = group.pages.some(p => p.key === location.pathname);
-                return (
-                  <div key={group.key} style={{ marginTop: 6 }}>
-                    <button
-                      onClick={() => toggleDept(group.key)}
-                      aria-expanded={isOpen}
-                      style={{
-                        width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                        padding: '9px 16px', borderRadius: 8, border: 'none',
-                        background: 'transparent', cursor: 'pointer',
-                        color: hasActivePage ? group.color : 'var(--text-tertiary)',
-                        fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
-                        textTransform: 'uppercase',
-                      }}
-                    >
-                      <GroupIcon size={15} color={group.color} aria-hidden="true" />
-                      <span style={{ flex: 1, textAlign: 'left' }}>{group.name}</span>
-                      <motion.span animate={{ rotate: isOpen ? 0 : -90 }} transition={{ duration: 0.15 }}
-                        style={{ display: 'flex' }} aria-hidden="true">
-                        <ChevronDown size={14} />
-                      </motion.span>
-                    </button>
-                    {isOpen && group.pages.map(page => (
-                      <NavItem key={`${group.key}-${page.key}`} item={page} indent />
-                    ))}
-                  </div>
-                );
-              })}
-            </>
-          )}
+    <div className="shell">
+      <header className="bar">
+        <button type="button" className="bar-burger" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Menu size={20} aria-hidden="true" /></button>
+        <button type="button" className="bar-logo" onClick={() => go(home.key)} aria-label="Home"><img src="/logo-menu.png" alt="MedFellow Academy" /></button>
+        <nav className="bar-nav" aria-label="Primary">
+          {sections.map((x) => {
+            const on = x === current;
+            if (x.pages.length === 1) {
+              const p = x.pages[0];
+              return <button key={x.key} type="button" className={on ? 'is-on' : ''} aria-current={on ? 'page' : undefined}
+                onClick={() => go(p.key)} onMouseEnter={() => prefetchRoute(p.key)}>{x.label}</button>;
+            }
+            return (
+              <Dropdown key={x.key} menu={pageMenu(x.pages)} trigger={['hover', 'click']}>
+                <button type="button" className={on ? 'is-on' : ''} aria-haspopup="menu">{x.label}<ChevronDown size={15} aria-hidden="true" /></button>
+              </Dropdown>
+            );
+          })}
         </nav>
-
-        {/* Collapse Toggle */}
-        <div style={{ padding: 8, borderTop: '1px solid var(--border)' }}>
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!collapsed}
-            style={{
-              width: '100%',
-              padding: 12,
-              borderRadius: 8,
-              border: 'none',
-              background: 'var(--bg-secondary)',
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <motion.div
-              animate={{ rotate: collapsed ? 180 : 0 }}
-              transition={{ duration: 0.2 }}
-              aria-hidden="true"
-            >
-              <ChevronLeft size={20} />
-            </motion.div>
-          </button>
+        <div className="bar-tools">
+          <SearchBar />
+          {isFeatureEnabled('SMART_NOTIFICATIONS') && <SmartNotifications />}
+          <Dropdown trigger={['click']} menu={{
+            onClick: ({ key }) => (key === 'logout' ? handleLogout() : key === 'settings' && go('/settings')),
+            items: [
+              { key: 'who', disabled: true, label: <span style={{ color: 'var(--text-primary)' }}><b style={{ fontWeight: 500 }}>{currentUser.full_name || 'User'}</b><br />{currentUser.role || ''}</span> },
+              { type: 'divider' },
+              { key: 'settings', label: 'Settings', icon: <Settings size={16} aria-hidden="true" /> },
+              { key: 'logout', label: 'Log out', icon: <LogOut size={16} aria-hidden="true" /> },
+            ],
+          }}>
+            <button type="button" className="bar-face" aria-label={`Account: ${currentUser.full_name || 'User'}`}>{initials}</button>
+          </Dropdown>
         </div>
-      </motion.aside>
+      </header>
 
-      {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {/* Header */}
-        <header style={{
-          height: 64,
-          background: 'var(--bg-primary)',
-          borderBottom: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 24px',
-        }}>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 600, color: 'var(--text-primary)' }}>
-            {allVisibleItems.find(item => item.key === location.pathname)?.label || 'Dashboard'}
-          </h1>
+      {current && current.pages.length > 1 && (
+        <nav className="pages" aria-label={`${current.label} pages`}>
+          {current.pages.map((p) => (
+            <button key={p.key} type="button" className={p.key === path ? 'is-on' : ''} aria-current={p.key === path ? 'page' : undefined}
+              onClick={() => go(p.key)} onMouseEnter={() => prefetchRoute(p.key)}>{p.label}</button>
+          ))}
+        </nav>
+      )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {/* Search */}
-            <SearchBar />
+      <main className="shell-page">{children}</main>
 
-            {/* Smart Notifications */}
-            {isFeatureEnabled('SMART_NOTIFICATIONS') && <SmartNotifications />}
-
-            {/* User + Logout */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              paddingLeft: 16,
-              borderLeft: '1px solid var(--border)',
-            }}>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-primary)' }}>
-                  {currentUser.full_name || 'User'}
-                </div>
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                  {currentUser.role || ''}
-                </div>
-              </div>
-              <div style={{
-                width: 40,
-                height: 40,
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, var(--accent), #8b5cf6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#fff',
-                fontWeight: 600,
-                fontSize: 'var(--text-sm)',
-              }}>
-                {initials}
-              </div>
-              <button
-                onClick={handleLogout}
-                title="Logout"
-                aria-label="Log out"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  padding: 8,
-                  cursor: 'pointer',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <LogOut size={18} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main style={{ 
-          flex: 1, 
-          overflow: 'auto', 
-          padding: 24,
-        }}>
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            {children}
-          </motion.div>
-        </main>
-      </div>
+      <Drawer title="Menu" placement="left" width={300} open={menuOpen} onClose={() => setMenuOpen(false)} styles={{ body: { padding: 12 } }}>
+        <nav className="side-list" aria-label="All pages">
+          {sections.map((x) => (
+            <React.Fragment key={x.key}>
+              {x.name && <h2>{x.name}</h2>}
+              {x.pages.map((p) => (
+                <button key={p.key} type="button" className={p.key === path ? 'is-on' : ''} onClick={() => go(p.key)}>
+                  <p.icon size={18} aria-hidden="true" />{x.pages.length > 1 ? p.label : x.label}
+                </button>
+              ))}
+            </React.Fragment>
+          ))}
+        </nav>
+      </Drawer>
     </div>
   );
 };

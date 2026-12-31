@@ -28,12 +28,12 @@ export const ThemeProvider = ({ children }) => {
     toggleTheme,
     colors: isDark ? {
       // Dark mode colors
-      primary: '#3b82f6',
-      secondary: '#8b5cf6',
+      primary: '#c25100',
+      secondary: '#8a4b2a',
       success: '#10b981',
       warning: '#f59e0b',
       error: '#ef4444',
-      info: '#06b6d4',
+      info: '#4d7c5a',
       
       background: '#0f172a',
       backgroundSecondary: '#1e293b',
@@ -58,12 +58,12 @@ export const ThemeProvider = ({ children }) => {
       shadow: 'rgba(0, 0, 0, 0.5)',
     } : {
       // Light mode colors
-      primary: '#2563eb',
-      secondary: '#7c3aed',
+      primary: '#c25100',
+      secondary: '#8a4b2a',
       success: '#059669',
       warning: '#d97706',
       error: '#dc2626',
-      info: '#0891b2',
+      info: '#4d7c5a',
       
       background: '#ffffff',
       backgroundSecondary: '#f8fafc',

@@ -14,8 +14,8 @@ const IS_TEAM_SCOPED = ['Manager', 'Team Leader'].includes(CURRENT_USER.role);
 // Heat-map cell: 0 % = white, 100 % = deep green
 // below-avg cells lean amber/red
 const heatColor = (rate, avg, mature) => {
-  if (!mature) return { bg: '#f3f4f6', text: '#9ca3af' }; // immature – grey
-  if (rate == null) return { bg: '#f3f4f6', text: '#9ca3af' };
+  if (!mature) return { bg: '#f3f4f6', text: '#8c7d74' }; // immature – grey
+  if (rate == null) return { bg: '#f3f4f6', text: '#8c7d74' };
   if (avg == null) {
     const t = Math.min(rate / 50, 1);
     return { bg: `rgba(16,185,129,${0.12 + t * 0.55})`, text: rate > 15 ? '#fff' : '#065f46' };
@@ -29,8 +29,8 @@ const heatColor = (rate, avg, mature) => {
 };
 
 const LINE_PALETTE = [
-  '#6366f1','#10b981','#f59e0b','#3b82f6','#ec4899',
-  '#8b5cf6','#ef4444','#14b8a6','#f97316','#06b6d4',
+  '#8a4b2a','#10b981','#f59e0b','#c25100','#ec4899',
+  '#8a4b2a','#ef4444','#4d7c5a','#f97316','#4d7c5a',
 ];
 
 /* ─── tiny helpers ───────────────────────────────────────── */
@@ -61,31 +61,31 @@ const HeatmapTable = ({ cohorts, benchmarks, underperforming }) => {
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
-          <tr style={{ background: 'var(--bg-tertiary,#f1f5f9)' }}>
+          <tr style={{ background: 'var(--bg-tertiary,#faf7f5)' }}>
             {['Cohort', 'Size', '30-Day Conv.', '60-Day Conv.', '90-Day Conv.', 'Total Conv.', 'Active', 'Median Days'].map(h => (
               <th key={h} style={{
                 padding: '10px 12px', fontWeight: 700, fontSize: 11,
                 textAlign: h === 'Cohort' ? 'left' : 'center',
-                color: 'var(--text-secondary,#6b7280)',
+                color: 'var(--text-secondary,#75655c)',
                 textTransform: 'uppercase', letterSpacing: '0.05em',
-                borderBottom: '2px solid var(--border-color,#e5e7eb)',
+                borderBottom: '2px solid var(--border-color,#f1ebe7)',
                 whiteSpace: 'nowrap',
               }}>{h}</th>
             ))}
           </tr>
           {/* benchmark row */}
-          <tr style={{ background: '#f0f9ff' }}>
-            <td style={{ padding: '6px 12px', fontWeight: 700, fontSize: 11, color: '#0284c7', borderBottom: '1px solid #bae6fd' }}>
+          <tr style={{ background: '#fff1e5' }}>
+            <td style={{ padding: '6px 12px', fontWeight: 700, fontSize: 11, color: '#c25100', borderBottom: '1px solid #ffcfa3' }}>
               ✦ Avg (mature)
             </td>
-            <td style={{ borderBottom: '1px solid #bae6fd' }} />
+            <td style={{ borderBottom: '1px solid #ffcfa3' }} />
             {['avg_rate_30','avg_rate_60','avg_rate_90','avg_rate_total'].map(k => (
-              <td key={k} style={{ textAlign: 'center', fontWeight: 700, fontSize: 12, color: '#0284c7', borderBottom: '1px solid #bae6fd', padding: '6px 4px' }}>
+              <td key={k} style={{ textAlign: 'center', fontWeight: 700, fontSize: 12, color: '#c25100', borderBottom: '1px solid #ffcfa3', padding: '6px 4px' }}>
                 {pct(benchmarks[k])}
               </td>
             ))}
-            <td style={{ borderBottom: '1px solid #bae6fd' }} />
-            <td style={{ borderBottom: '1px solid #bae6fd' }} />
+            <td style={{ borderBottom: '1px solid #ffcfa3' }} />
+            <td style={{ borderBottom: '1px solid #ffcfa3' }} />
           </tr>
         </thead>
         <tbody>
@@ -97,7 +97,7 @@ const HeatmapTable = ({ cohorts, benchmarks, underperforming }) => {
                 outline: isUnder ? '2px solid #fca5a5' : 'none',
               }}>
                 {/* label */}
-                <td style={{ padding: '9px 12px', fontWeight: 600, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border-color,#e5e7eb)' }}>
+                <td style={{ padding: '9px 12px', fontWeight: 600, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border-color,#f1ebe7)' }}>
                   {c.label}
                   {isUnder && (
                     <span style={{ marginLeft: 6, fontSize: 10, background: '#fee2e2', color: '#991b1b', borderRadius: 4, padding: '1px 5px', fontWeight: 700 }}>
@@ -106,7 +106,7 @@ const HeatmapTable = ({ cohorts, benchmarks, underperforming }) => {
                   )}
                 </td>
                 {/* size */}
-                <td style={{ textAlign: 'center', padding: '9px 8px', borderBottom: '1px solid var(--border-color,#e5e7eb)' }}>
+                <td style={{ textAlign: 'center', padding: '9px 8px', borderBottom: '1px solid var(--border-color,#f1ebe7)' }}>
                   {c.size}
                 </td>
                 {/* heat cells */}
@@ -124,7 +124,7 @@ const HeatmapTable = ({ cohorts, benchmarks, underperforming }) => {
                       textAlign: 'center', padding: '9px 8px',
                       background: col.bg, color: col.text,
                       fontWeight: 700, fontSize: 13,
-                      borderBottom: '1px solid var(--border-color,#e5e7eb)',
+                      borderBottom: '1px solid var(--border-color,#f1ebe7)',
                     }}>
                       <AntTooltip title={mature ? `${count} / ${c.size} leads` : 'Cohort too young for this window'}>
                         <span>
@@ -137,11 +137,11 @@ const HeatmapTable = ({ cohorts, benchmarks, underperforming }) => {
                   );
                 })}
                 {/* active */}
-                <td style={{ textAlign: 'center', padding: '9px 8px', borderBottom: '1px solid var(--border-color,#e5e7eb)' }}>
-                  <span style={{ color: '#3b82f6', fontWeight: 600 }}>{c.active}</span>
+                <td style={{ textAlign: 'center', padding: '9px 8px', borderBottom: '1px solid var(--border-color,#f1ebe7)' }}>
+                  <span style={{ color: '#c25100', fontWeight: 600 }}>{c.active}</span>
                 </td>
                 {/* median */}
-                <td style={{ textAlign: 'center', padding: '9px 8px', borderBottom: '1px solid var(--border-color,#e5e7eb)' }}>
+                <td style={{ textAlign: 'center', padding: '9px 8px', borderBottom: '1px solid var(--border-color,#f1ebe7)' }}>
                   {c.median_days != null ? `${c.median_days}d` : '—'}
                 </td>
               </tr>
@@ -197,9 +197,9 @@ const VolumeChart = ({ cohorts }) => {
         <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
         <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
-        <Bar dataKey="size"     name="Total Leads"   stackId="a" fill="#c7d2fe" radius={[0,0,0,0]} />
+        <Bar dataKey="size"     name="Total Leads"   stackId="a" fill="#ffcfa3" radius={[0,0,0,0]} />
         <Bar dataKey="enrolled" name="Enrolled"       stackId="a" fill="#10b981" radius={[0,0,0,0]} />
-        <Bar dataKey="active"   name="Still Active"   stackId="a" fill="#60a5fa" radius={[0,0,0,0]} />
+        <Bar dataKey="active"   name="Still Active"   stackId="a" fill="#ff9d4d" radius={[0,0,0,0]} />
         <Bar dataKey="dead"     name="Lost"           stackId="a" fill="#f87171" radius={[4,4,0,0]} />
       </BarChart>
     </ResponsiveContainer>
@@ -240,7 +240,7 @@ const CohortAnalysisPage = () => {
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ fontSize: 28, fontWeight: 800, margin: 0 }}>Cohort Analysis</h1>
-        <p style={{ color: 'var(--text-secondary,#6b7280)', marginTop: 6, marginBottom: 0, fontSize: 14 }}>
+        <p style={{ color: 'var(--text-secondary,#75655c)', marginTop: 6, marginBottom: 0, fontSize: 14 }}>
           Leads grouped by creation month. Track their 30 / 60 / 90-day conversion curves and spot
           under-performing cohorts before they age out.
         </p>
@@ -277,11 +277,11 @@ const CohortAnalysisPage = () => {
       {/* KPI strip */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
         {[
-          { label: 'Total Cohorts',     value: cohorts.length,             accent: '#6366f1' },
+          { label: 'Total Cohorts',     value: cohorts.length,             accent: '#8a4b2a' },
           { label: 'Avg 30-Day Rate',   value: `${benchmarks.avg_rate_30 ?? '—'}%`,  accent: '#10b981' },
-          { label: 'Avg 60-Day Rate',   value: `${benchmarks.avg_rate_60 ?? '—'}%`,  accent: '#3b82f6' },
+          { label: 'Avg 60-Day Rate',   value: `${benchmarks.avg_rate_60 ?? '—'}%`,  accent: '#c25100' },
           { label: 'Avg 90-Day Rate',   value: `${benchmarks.avg_rate_90 ?? '—'}%`,  accent: '#f59e0b' },
-          { label: 'Under-performing',  value: underperf.length,            accent: underperf.length > 0 ? '#ef4444' : '#9ca3af' },
+          { label: 'Under-performing',  value: underperf.length,            accent: underperf.length > 0 ? '#ef4444' : '#8c7d74' },
         ].map(k => (
           <div key={k.label} style={{
             flex: 1, minWidth: 140,
@@ -289,7 +289,7 @@ const CohortAnalysisPage = () => {
             borderRadius: 12, borderLeft: `4px solid ${k.accent}`,
             padding: '14px 18px',
           }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary,#9ca3af)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary,#8c7d74)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
               {k.label}
             </div>
             <div style={{ fontSize: 26, fontWeight: 800, color: k.accent, lineHeight: 1 }}>{k.value}</div>
@@ -341,14 +341,14 @@ const Section = ({ title, sub, controls, children }) => (
   <div style={{
     background: 'var(--bg-secondary,#f9fafb)',
     borderRadius: 16,
-    border: '1px solid var(--border-color,#e5e7eb)',
+    border: '1px solid var(--border-color,#f1ebe7)',
     padding: '20px 24px',
     marginBottom: 24,
   }}>
     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
       <div>
         <div style={{ fontWeight: 700, fontSize: 15 }}>{title}</div>
-        {sub && <div style={{ fontSize: 12, color: 'var(--text-tertiary,#9ca3af)', marginTop: 2 }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 12, color: 'var(--text-tertiary,#8c7d74)', marginTop: 2 }}>{sub}</div>}
       </div>
       {controls && <div>{controls}</div>}
     </div>

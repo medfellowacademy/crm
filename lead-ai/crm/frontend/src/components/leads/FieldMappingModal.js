@@ -134,7 +134,7 @@ const FieldMappingModal = ({ visible, onCancel, fileColumns, previewData, onConf
     <Modal
       title={
         <Space>
-          <SwapOutlined style={{ color: '#1890ff' }} />
+          <SwapOutlined style={{ color: '#c25100' }} />
           <span>Map Excel Columns to CRM Fields</span>
         </Space>
       }
@@ -158,11 +158,11 @@ const FieldMappingModal = ({ visible, onCancel, fileColumns, previewData, onConf
       bodyStyle={{ maxHeight: '70vh', overflowY: 'auto' }}
     >
       {/* Status Summary */}
-      <Card size="small" style={{ marginBottom: 16, background: '#f0f5ff', border: '1px solid #d6e4ff' }}>
+      <Card size="small" style={{ marginBottom: 16, background: '#fff1e5', border: '1px solid #ffdcc0' }}>
         <Row gutter={16}>
           <Col span={8}>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 24, fontWeight: 'bold', color: '#1890ff' }}>{totalColumns}</div>
+              <div style={{ fontSize: 24, fontWeight: 'bold', color: '#c25100' }}>{totalColumns}</div>
               <Text type="secondary">Excel Columns</Text>
             </div>
           </Col>
@@ -312,7 +312,7 @@ const FieldMappingModal = ({ visible, onCancel, fileColumns, previewData, onConf
                   <Col span={12} key={field}>
                     <div style={{ padding: '8px', background: 'white', borderRadius: 4, border: '1px solid #f0f0f0' }}>
                       <Space direction="vertical" size={0} style={{ width: '100%' }}>
-                        <Text strong style={{ fontSize: 12, color: '#1890ff' }}>
+                        <Text strong style={{ fontSize: 12, color: '#c25100' }}>
                           {fieldDef?.icon} {fieldDef?.label}
                         </Text>
                         <Text style={{ fontSize: 13 }}>

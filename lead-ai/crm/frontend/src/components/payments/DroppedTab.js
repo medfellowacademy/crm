@@ -55,7 +55,7 @@ export default function DroppedTab({ onChanged }) {
             { title: 'Reason', key: 'reason', width: 220, render: (_, r) => (r.recorded ? (
               <div>
                 <Tag color="volcano">{r.reason}</Tag>
-                {r.note && <div style={{ fontSize: 12, color: '#6b7280' }}>{r.note}</div>}
+                {r.note && <div style={{ fontSize: 12, color: '#75655c' }}>{r.note}</div>}
               </div>
             ) : (
               <Tooltip title="Marked as dropped outside this screen, so no reason or refund was recorded">

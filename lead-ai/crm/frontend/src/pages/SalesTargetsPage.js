@@ -12,12 +12,16 @@ import { fileToAvatarDataUrl } from '../utils/imageResize';
 import { AuthAvatar } from '../components/targets/SalesAvatar';
 import SalesContest from '../components/targets/contest/SalesContest';
 import {
-  LEMON, CHARCOAL, LAVENDER, INK, DISPLAY_FONT, barColor, loadBrandFonts,
+  INK, DISPLAY_FONT, barColor, loadBrandFonts,
 } from '../components/targets/salesTheme';
 
 const { Text } = Typography;
 const errText = (e, fallback) => e?.response?.data?.detail || fallback;
 
+// This page follows the CRM's orange and white; the TV keeps its own colours (salesTheme).
+const LEMON = '#ff8527';
+const LAVENDER = '#8a4b2a';
+const CHARCOAL = '#33200f';
 const lemonBtn = { background: LEMON, borderColor: LEMON, color: INK, fontWeight: 700 };
 
 function Meter({ pct, dark }) {

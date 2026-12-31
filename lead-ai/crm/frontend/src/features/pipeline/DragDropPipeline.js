@@ -37,14 +37,14 @@ function StageColumn({ stage, cards, hasMore, loadingMore, onMore, stages, onOpe
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
   return (
     <div style={{ width: 300, flexShrink: 0, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ background: 'var(--bg-primary, #fff)', borderLeft: '1px solid var(--border, #e5e7eb)', borderRight: '1px solid var(--border, #e5e7eb)', borderBottom: '1px solid var(--border, #e5e7eb)', borderTop: `3px solid ${stage.color}`, borderRadius: '10px 10px 0 0', padding: '10px 12px' }}>
+      <div style={{ background: 'var(--bg-primary, #fff)', borderLeft: '1px solid var(--border, #f1ebe7)', borderRight: '1px solid var(--border, #f1ebe7)', borderBottom: '1px solid var(--border, #f1ebe7)', borderTop: `3px solid ${stage.color}`, borderRadius: '10px 10px 0 0', padding: '10px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontWeight: 700, fontSize: 14 }}>{stage.name}</span>
           <span style={{ marginLeft: 'auto', background: 'var(--bg-secondary, #f3f4f6)', borderRadius: 12, padding: '0 9px', fontWeight: 700, fontSize: 12 }}>
             {stage.count.toLocaleString('en-IN')}
           </span>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4, fontSize: 12, color: 'var(--text-tertiary, #6b7280)' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4, fontSize: 12, color: 'var(--text-tertiary, #75655c)' }}>
           {stage.id !== 'Lost' && <span>{stage.probability}% odds</span>}
           {stage.value > 0 && <span style={{ fontWeight: 600, color: '#047857' }}>{inrShort(stage.value)}{stage.id === 'Enrolled' ? ' won' : ' weighted'}</span>}
           {stage.overdue > 0 && <Tag color="red" style={{ margin: 0, marginLeft: 'auto' }}>{stage.overdue} overdue</Tag>}
@@ -54,13 +54,13 @@ function StageColumn({ stage, cards, hasMore, loadingMore, onMore, stages, onOpe
         ref={setNodeRef}
         style={{
           flex: 1, minHeight: 360, maxHeight: 'calc(100vh - 360px)', overflowY: 'auto', padding: 8,
-          background: isOver ? 'rgba(59,130,246,.10)' : 'var(--bg-secondary, #f3f4f6)',
-          borderLeft: `1px ${isOver ? 'dashed #3b82f6' : 'solid var(--border, #e5e7eb)'}`, borderRight: `1px ${isOver ? 'dashed #3b82f6' : 'solid var(--border, #e5e7eb)'}`, borderBottom: `1px ${isOver ? 'dashed #3b82f6' : 'solid var(--border, #e5e7eb)'}`, borderRadius: '0 0 10px 10px',
+          background: isOver ? 'rgba(255,133,39,.10)' : 'var(--bg-secondary, #f3f4f6)',
+          borderLeft: `1px ${isOver ? 'dashed #c25100' : 'solid var(--border, #f1ebe7)'}`, borderRight: `1px ${isOver ? 'dashed #c25100' : 'solid var(--border, #f1ebe7)'}`, borderBottom: `1px ${isOver ? 'dashed #c25100' : 'solid var(--border, #f1ebe7)'}`, borderRadius: '0 0 10px 10px',
           transition: 'background .12s',
         }}
       >
         {cards.length === 0 ? (
-          <div style={{ padding: '36px 8px', textAlign: 'center', color: 'var(--text-tertiary, #9ca3af)', fontSize: 13 }}>
+          <div style={{ padding: '36px 8px', textAlign: 'center', color: 'var(--text-tertiary, #8c7d74)', fontSize: 13 }}>
             {isOver ? 'Drop here' : 'No leads in this stage'}
           </div>
         ) : cards.map((c) => (
@@ -83,13 +83,13 @@ function Tile({ label, value, sub, color, onClick, active }) {
       type="button" onClick={onClick} disabled={!onClick}
       style={{
         all: 'unset', boxSizing: 'border-box', cursor: onClick ? 'pointer' : 'default', flex: '1 1 150px', minWidth: 140,
-        background: 'var(--bg-primary, #fff)', border: `1px solid ${active ? color : 'var(--border, #e5e7eb)'}`, borderRadius: 10, padding: '10px 14px',
+        background: 'var(--bg-primary, #fff)', border: `1px solid ${active ? color : 'var(--border, #f1ebe7)'}`, borderRadius: 10, padding: '10px 14px',
         boxShadow: active ? `0 0 0 2px ${color}33` : 'none',
       }}
     >
-      <div style={{ fontSize: 12, color: 'var(--text-tertiary, #6b7280)' }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-tertiary, #75655c)' }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 700, color: color || 'inherit' }}>{value}</div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--text-tertiary, #9ca3af)' }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 11, color: 'var(--text-tertiary, #8c7d74)' }}>{sub}</div>}
     </button>
   );
 }
@@ -312,21 +312,21 @@ const DragDropPipeline = () => {
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
         <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Sales Pipeline</h2>
-        <span style={{ color: 'var(--text-tertiary, #6b7280)', fontSize: 13 }}>
+        <span style={{ color: 'var(--text-tertiary, #75655c)', fontSize: 13 }}>
           Drag a card to change its stage, or use the ⇄ button on a card.
           {!dragEnabled && ' (Drag and drop is switched off - use the ⇄ button.)'}
         </span>
       </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <Tile label="Open leads" value={t ? t.open_count.toLocaleString('en-IN') : '–'} sub="in active stages" color="#2563eb" />
-        <Tile label="Pipeline (weighted)" value={t ? inrShort(t.weighted_value) : '–'} sub={t ? `${inrShort(t.open_value)} unweighted` : ''} color="#7c3aed" />
+        <Tile label="Open leads" value={t ? t.open_count.toLocaleString('en-IN') : '–'} sub="in active stages" color="#c25100" />
+        <Tile label="Pipeline (weighted)" value={t ? inrShort(t.weighted_value) : '–'} sub={t ? `${inrShort(t.open_value)} unweighted` : ''} color="#8a4b2a" />
         <Tile
           label="Overdue follow-ups" value={t ? t.overdue.toLocaleString('en-IN') : '–'} sub={filters.overdue_only ? 'showing only these · click to clear' : 'click to show only these'}
           color="#dc2626" active={filters.overdue_only} onClick={() => setFilter('overdue_only', !filters.overdue_only)}
         />
         <Tile label="Won (all time)" value={t ? t.won_count.toLocaleString('en-IN') : '–'} sub={t ? inrShort(t.won_value) : ''} color="#047857" />
-        <Tile label="Lost / inactive" value={t ? t.lost_count.toLocaleString('en-IN') : '–'} color="#6b7280" />
+        <Tile label="Lost / inactive" value={t ? t.lost_count.toLocaleString('en-IN') : '–'} color="#75655c" />
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>

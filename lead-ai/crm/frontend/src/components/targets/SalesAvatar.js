@@ -17,7 +17,7 @@ export function SalesAvatar({ name, src, size = 48, ring = LEMON, ringWidth = 3,
     return <img src={src} alt={name} onError={() => setFailed(true)} style={{ ...box, objectFit: 'cover', display: 'block' }} />;
   }
   return (
-    <div style={{ ...box, display: 'grid', placeItems: 'center', background: `linear-gradient(135deg, ${LAVENDER}, ${LEMON})`, color: CHARCOAL, fontFamily: DISPLAY_FONT, fontSize: size * 0.38 }}>
+    <div className="sales-face" style={{ ...box, display: 'grid', placeItems: 'center', background: `linear-gradient(135deg, ${LAVENDER}, ${LEMON})`, color: CHARCOAL, fontFamily: DISPLAY_FONT, fontSize: size * 0.38 }}>
       {initials(name)}
     </div>
   );

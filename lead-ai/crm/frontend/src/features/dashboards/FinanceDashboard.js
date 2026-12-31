@@ -113,7 +113,7 @@ const FinanceDashboard = () => {
           <KpiCard title="Total Revenue" value={fmt(totalRevenue)} icon={DollarSign} color="#10b981" />
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <KpiCard title="Collected" value={fmt(totalCollected)} icon={TrendingUp} color="#3b82f6" />
+          <KpiCard title="Collected" value={fmt(totalCollected)} icon={TrendingUp} color="#c25100" />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <KpiCard title="Balance Pending" value={fmt(totalBalance)} icon={FileText} color="#f59e0b" />
@@ -122,7 +122,7 @@ const FinanceDashboard = () => {
           <KpiCard
             title="Overdue" value={fmt(totalOverdue)}
             sub={finances.filter(f => f.overdueAmount > 0).length > 0 ? `${finances.filter(f => f.overdueAmount > 0).length} leads` : null}
-            icon={AlertTriangle} color={totalOverdue > 0 ? '#ef4444' : '#9ca3af'}
+            icon={AlertTriangle} color={totalOverdue > 0 ? '#ef4444' : '#8c7d74'}
           />
         </Col>
       </Row>
@@ -144,7 +144,7 @@ const FinanceDashboard = () => {
                   <Tooltip formatter={v => fmt(v)} />
                   <Legend />
                   <Bar dataKey="total" name="Total fees" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="collected" name="Collected" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="collected" name="Collected" fill="#c25100" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

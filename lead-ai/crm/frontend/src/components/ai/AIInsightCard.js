@@ -40,15 +40,15 @@ const AIInsightCard = ({ lead }) => {
   const getConversionProbability = (lead) => {
     if (lead.score > 80) return { value: 85, color: '#10b981', label: 'Very High' };
     if (lead.score > 60) return { value: 65, color: '#f59e0b', label: 'High' };
-    if (lead.score > 40) return { value: 40, color: '#3b82f6', label: 'Moderate' };
-    return { value: 15, color: '#6b7280', label: 'Low' };
+    if (lead.score > 40) return { value: 40, color: '#c25100', label: 'Moderate' };
+    return { value: 15, color: '#75655c', label: 'Low' };
   };
 
   const insights = generateInsights();
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: 'linear-gradient(135deg, #8a4b2a 0%, #8a4b2a 100%)',
       borderRadius: 12,
       padding: 16,
       color: '#fff',
@@ -188,7 +188,7 @@ export const AIScoreTooltip = ({ score, reasons }) => {
         }}>
           {score}
         </div>
-        <Brain size={14} style={{ color: '#8b5cf6', opacity: 0.6 }} />
+        <Brain size={14} style={{ color: '#8a4b2a', opacity: 0.6 }} />
       </button>
 
       <AnimatePresence>
@@ -220,7 +220,7 @@ export const AIScoreTooltip = ({ score, reasons }) => {
               paddingBottom: 12,
               borderBottom: '1px solid var(--border)',
             }}>
-              <Brain size={16} style={{ color: '#8b5cf6' }} />
+              <Brain size={16} style={{ color: '#8a4b2a' }} />
               <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                 AI Score Breakdown
               </span>

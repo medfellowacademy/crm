@@ -18,21 +18,21 @@ const { Title, Text } = Typography;
 
 // ── Colour palette for activity types ────────────────────────────────────────
 const TYPE_COLOR = {
-  status_change:    '#6366f1',
-  field_update:     '#06b6d4',
+  status_change:    '#8a4b2a',
+  field_update:     '#4d7c5a',
   lead_created:     '#10b981',
   note:             '#f59e0b',
   note_call:        '#ef4444',
   note_whatsapp:    '#25d366',
-  note_email:       '#3b82f6',
+  note_email:       '#c25100',
   note_note:        '#f59e0b',
   note_manual:      '#f59e0b',
   note_1st_call:    '#ef4444',
   note_2nd_call:    '#f97316',
   whatsapp:         '#25d366',
   call:             '#ef4444',
-  reassignment:     '#8b5cf6',
-  update:           '#06b6d4',
+  reassignment:     '#8a4b2a',
+  update:           '#4d7c5a',
 };
 const TYPE_LABEL = {
   status_change:    'Status Change',
@@ -53,7 +53,7 @@ const TYPE_LABEL = {
 };
 
 function typeTag(type) {
-  const color = TYPE_COLOR[type] || '#64748b';
+  const color = TYPE_COLOR[type] || '#75655c';
   const label = TYPE_LABEL[type] || type;
   return (
     <Tag style={{ background: `${color}20`, color, border: `1px solid ${color}50`, borderRadius: 6 }}>
@@ -177,7 +177,7 @@ export default function LeadUpdateActivityPage() {
       sorter: (a, b) => a.date.localeCompare(b.date),
       defaultSortOrder: 'descend',
       render: d => (
-        <Text strong style={{ color: '#6366f1' }}>
+        <Text strong style={{ color: '#8a4b2a' }}>
           <CalendarOutlined style={{ marginRight: 4 }} />
           {dayjs(d).format('DD/MM/YYYY')}
         </Text>
@@ -195,7 +195,7 @@ export default function LeadUpdateActivityPage() {
             background: '#6366f120', display: 'flex', alignItems: 'center',
             justifyContent: 'center', border: '1px solid #6366f140',
           }}>
-            <UserOutlined style={{ color: '#6366f1', fontSize: 14 }} />
+            <UserOutlined style={{ color: '#8a4b2a', fontSize: 14 }} />
           </div>
           <Text strong>{u || 'Unknown'}</Text>
         </Space>
@@ -251,7 +251,7 @@ export default function LeadUpdateActivityPage() {
           size="small"
           icon={<EyeOutlined />}
           onClick={() => { setDrawerRow(row); setLeadSearch(''); }}
-          style={{ background: '#6366f1', border: 'none', borderRadius: 6 }}
+          style={{ background: '#8a4b2a', border: 'none', borderRadius: 6 }}
         >
           View
         </Button>
@@ -267,7 +267,7 @@ export default function LeadUpdateActivityPage() {
       key: 'lid',
       width: 110,
       render: id => (
-        <Text code style={{ fontSize: 11, cursor: 'pointer', color: '#6366f1' }}
+        <Text code style={{ fontSize: 11, cursor: 'pointer', color: '#8a4b2a' }}
           onClick={() => navigate(`/leads/${id}`)}>
           {id}
         </Text>
@@ -321,11 +321,11 @@ export default function LeadUpdateActivityPage() {
   ];
 
   return (
-    <div style={{ padding: '24px', background: '#f8f9ff', minHeight: '100vh' }}>
+    <div>
       {/* ── Header ── */}
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ margin: 0, color: '#1e1b4b' }}>
-          <EditOutlined style={{ color: '#6366f1', marginRight: 8 }} />
+        <Title level={3} style={{ margin: 0, color: '#33200f' }}>
+          <EditOutlined style={{ color: '#8a4b2a', marginRight: 8 }} />
           {isCounselor ? 'My Lead Updates' : 'Lead Update Activity'}
         </Title>
         <Text type="secondary">
@@ -337,7 +337,7 @@ export default function LeadUpdateActivityPage() {
 
       {/* ── Filters bar ── */}
       <Card
-        style={{ marginBottom: 20, borderRadius: 12, border: '1px solid #e8e8f0' }}
+        style={{ marginBottom: 20, borderRadius: 12, border: '1px solid #f1ebe7' }}
         bodyStyle={{ padding: '16px 20px' }}
       >
         <Space wrap size={12}>
@@ -398,11 +398,11 @@ export default function LeadUpdateActivityPage() {
       {/* ── Summary stat cards ── */}
       <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         {[
-          !isCounselor && { title: 'Unique Users Active',    value: uniqueUsers,              icon: <TeamOutlined />,      color: '#6366f1', sub: null },
+          !isCounselor && { title: 'Unique Users Active',    value: uniqueUsers,              icon: <TeamOutlined />,      color: '#8a4b2a', sub: null },
           { title: 'Unique Leads Updated',  value: uniqueLeadsData.length,    icon: <ApartmentOutlined />, color: '#10b981', sub: 'distinct leads (no duplicates)' },
-          { title: 'Lead-Day Interactions', value: totalLeads,                icon: <EditOutlined />,      color: '#06b6d4', sub: 'same lead on multiple days counts each day' },
+          { title: 'Lead-Day Interactions', value: totalLeads,                icon: <EditOutlined />,      color: '#4d7c5a', sub: 'same lead on multiple days counts each day' },
           { title: 'Total Events Logged',   value: totalEvents,               icon: <FileTextOutlined />,  color: '#f59e0b', sub: null },
-          { title: 'Days in Window',        value: (dateRange?.[1]?.diff(dateRange?.[0], 'day') ?? 0) + 1, icon: <CalendarOutlined />, color: '#8b5cf6', sub: null },
+          { title: 'Days in Window',        value: (dateRange?.[1]?.diff(dateRange?.[0], 'day') ?? 0) + 1, icon: <CalendarOutlined />, color: '#8a4b2a', sub: null },
         ].filter(Boolean).map(s => (
           <Col xs={24} sm={12} md={s.sub ? 5 : 4} key={s.title} style={{ flex: 1 }}>
             <Card
@@ -410,12 +410,12 @@ export default function LeadUpdateActivityPage() {
               bodyStyle={{ padding: '16px 20px' }}
             >
               <Statistic
-                title={<span style={{ color: '#64748b', fontSize: 13 }}>{s.title}</span>}
+                title={<span style={{ color: '#75655c', fontSize: 13 }}>{s.title}</span>}
                 value={s.value}
                 prefix={React.cloneElement(s.icon, { style: { color: s.color } })}
                 valueStyle={{ color: s.color, fontWeight: 700, fontSize: 28 }}
               />
-              {s.sub && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>{s.sub}</div>}
+              {s.sub && <div style={{ fontSize: 11, color: '#8c7d74', marginTop: 4 }}>{s.sub}</div>}
             </Card>
           </Col>
         ))}
@@ -423,7 +423,7 @@ export default function LeadUpdateActivityPage() {
 
       {/* ── Main table ── */}
       <Card
-        style={{ borderRadius: 12, border: '1px solid #e8e8f0' }}
+        style={{ borderRadius: 12, border: '1px solid #f1ebe7' }}
         bodyStyle={{ padding: 0 }}
       >
         <Table
@@ -450,11 +450,11 @@ export default function LeadUpdateActivityPage() {
       {/* ── Lead Update Frequency table ── */}
       {uniqueLeadsData.length > 0 && (
         <Card
-          style={{ borderRadius: 12, border: '1px solid #e8e8f0', marginTop: 20 }}
+          style={{ borderRadius: 12, border: '1px solid #f1ebe7', marginTop: 20 }}
           title={
             <Space>
               <ApartmentOutlined style={{ color: '#10b981' }} />
-              <span style={{ fontWeight: 700, color: '#1e1b4b' }}>
+              <span style={{ fontWeight: 700, color: '#33200f' }}>
                 Lead Update Frequency
               </span>
               <Tag color="green">{uniqueLeadsData.length} unique leads</Tag>
@@ -482,7 +482,7 @@ export default function LeadUpdateActivityPage() {
                 width: 200,
                 render: (name, rec) => (
                   <span
-                    style={{ cursor: 'pointer', color: '#6366f1', fontWeight: 600 }}
+                    style={{ cursor: 'pointer', color: '#8a4b2a', fontWeight: 600 }}
                     onClick={() => navigate(`/leads/${rec.lead_id}`)}
                   >
                     {name || rec.lead_id}
@@ -495,7 +495,7 @@ export default function LeadUpdateActivityPage() {
                 key: 'lead_id',
                 width: 110,
                 render: id => (
-                  <Text code style={{ fontSize: 11, cursor: 'pointer', color: '#6366f1' }}
+                  <Text code style={{ fontSize: 11, cursor: 'pointer', color: '#8a4b2a' }}
                     onClick={() => navigate(`/leads/${id}`)}>
                     {id}
                   </Text>
@@ -537,7 +537,7 @@ export default function LeadUpdateActivityPage() {
                 render: dates => (
                   <Space wrap size={4}>
                     {dates.map(d => (
-                      <Tag key={d} style={{ fontSize: 11, margin: 0, background: '#6366f110', color: '#6366f1', border: '1px solid #6366f130' }}>
+                      <Tag key={d} style={{ fontSize: 11, margin: 0, background: '#6366f110', color: '#8a4b2a', border: '1px solid #6366f130' }}>
                         {dayjs(d).format('DD/MM')}
                       </Tag>
                     ))}
@@ -557,8 +557,8 @@ export default function LeadUpdateActivityPage() {
         title={
           drawerRow ? (
             <Space>
-              <UserOutlined style={{ color: '#6366f1' }} />
-              <span style={{ fontWeight: 700, color: '#1e1b4b' }}>{drawerRow.user}</span>
+              <UserOutlined style={{ color: '#8a4b2a' }} />
+              <span style={{ fontWeight: 700, color: '#33200f' }}>{drawerRow.user}</span>
               <Tag color="purple">{dayjs(drawerRow.date).format('DD/MM/YYYY')}</Tag>
               <Tag color="green">{drawerRow.leads_updated} leads</Tag>
               <Tag color="blue">{drawerRow.total_events} events</Tag>
@@ -569,7 +569,7 @@ export default function LeadUpdateActivityPage() {
           <Button
             type="primary"
             size="small"
-            style={{ background: '#6366f1', border: 'none' }}
+            style={{ background: '#8a4b2a', border: 'none' }}
             onClick={() => drawerRow && navigate(`/leads?assigned_to=${encodeURIComponent(drawerRow.user)}`)}
           >
             View All Leads of {drawerRow?.user}
@@ -642,13 +642,13 @@ export default function LeadUpdateActivityPage() {
               <Space wrap size={8}>
                 {(drawerRow.action_summary || []).map(s => (
                   <div key={s.type} style={{
-                    background: `${TYPE_COLOR[s.type] || '#64748b'}15`,
-                    border: `1px solid ${TYPE_COLOR[s.type] || '#64748b'}40`,
+                    background: `${TYPE_COLOR[s.type] || '#75655c'}15`,
+                    border: `1px solid ${TYPE_COLOR[s.type] || '#75655c'}40`,
                     borderRadius: 8, padding: '6px 12px',
                     display: 'inline-flex', alignItems: 'center', gap: 6,
                   }}>
                     {typeTag(s.type)}
-                    <Text strong style={{ color: TYPE_COLOR[s.type] || '#64748b', fontSize: 16 }}>
+                    <Text strong style={{ color: TYPE_COLOR[s.type] || '#75655c', fontSize: 16 }}>
                       {s.count}
                     </Text>
                   </div>
@@ -681,7 +681,7 @@ export default function LeadUpdateActivityPage() {
                 pagination={{ pageSize: 10, size: 'small' }}
                 expandable={{
                   expandedRowRender: rec => (
-                    <div style={{ padding: '8px 24px', background: '#f8f9ff', borderRadius: 8 }}>
+                    <div style={{ padding: '8px 24px', background: '#fff1e5', borderRadius: 8 }}>
                       <Text strong style={{ display: 'block', marginBottom: 8 }}>
                         Events on this lead:
                       </Text>
@@ -700,7 +700,7 @@ export default function LeadUpdateActivityPage() {
                                 <div style={{
                                   marginTop: 4, background: '#fff', borderRadius: 6,
                                   padding: '6px 10px', fontSize: 12,
-                                  border: '1px solid #e8e8f0', color: '#374151',
+                                  border: '1px solid #f1ebe7', color: '#4a3b32',
                                 }}>
                                   {ev.description}
                                 </div>
@@ -739,7 +739,7 @@ export default function LeadUpdateActivityPage() {
                         <Space wrap size={6}>
                           {typeTag(ev.type)}
                           <Text
-                            style={{ cursor: 'pointer', color: '#6366f1', fontWeight: 600, fontSize: 12 }}
+                            style={{ cursor: 'pointer', color: '#8a4b2a', fontWeight: 600, fontSize: 12 }}
                             onClick={() => navigate(`/leads/${ev.lead_id}`)}
                           >
                             {ev._lead?.full_name || ev.lead_id}
@@ -749,7 +749,7 @@ export default function LeadUpdateActivityPage() {
                           </Text>
                         </Space>
                         {ev.description && (
-                          <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2, paddingLeft: 4 }}>
+                          <div style={{ fontSize: 11, color: '#75655c', marginTop: 2, paddingLeft: 4 }}>
                             {ev.description.length > 100 ? ev.description.slice(0, 100) + '…' : ev.description}
                           </div>
                         )}

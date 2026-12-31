@@ -174,13 +174,13 @@ const UsersPage = () => {
   const getRoleColor = (role) => {
     const colors = {
       'Super Admin': '#ff4d4f',
-      'Manager': '#722ed1',
-      'Team Leader': '#1890ff',
+      'Manager': '#8a4b2a',
+      'Team Leader': '#c25100',
       'Counselor': '#52c41a',
-      'Finance': '#13c2c2',
+      'Finance': '#4d7c5a',
       'Marketing': '#fa8c16',
     };
-    return colors[role] || '#1890ff';
+    return colors[role] || '#c25100';
   };
 
   // Get role icon
@@ -411,7 +411,7 @@ const UsersPage = () => {
       render: (_, record) => (
         <div>
           <div style={{ marginBottom: 4 }}>
-            <MailOutlined style={{ marginRight: 6, color: '#1890ff' }} />
+            <MailOutlined style={{ marginRight: 6, color: '#c25100' }} />
             <Text>{record.email}</Text>
           </div>
           <div>
@@ -452,7 +452,7 @@ const UsersPage = () => {
             <Badge 
               count={subordinates.length} 
               showZero 
-              style={{ backgroundColor: '#722ed1' }}
+              style={{ backgroundColor: '#8a4b2a' }}
             />
           </div>
         );
@@ -551,7 +551,7 @@ const UsersPage = () => {
   const treeData = convertToTreeData(hierarchyTree);
 
   return (
-    <div style={{ padding: '24px', background: '#f0f2f5', minHeight: '100vh' }}>
+    <div>
       {/* Stats */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={12} md={6} lg={4}>
@@ -560,7 +560,7 @@ const UsersPage = () => {
               title="Total Users"
               value={stats.total}
               prefix={<UsergroupAddOutlined />}
-              valueStyle={{ color: '#1890ff', fontSize: 24 }}
+              valueStyle={{ color: '#c25100', fontSize: 24 }}
             />
           </Card>
         </Col>
@@ -580,7 +580,7 @@ const UsersPage = () => {
               title="Managers"
               value={stats.manager}
               prefix={<SafetyCertificateOutlined />}
-              valueStyle={{ color: '#722ed1', fontSize: 24 }}
+              valueStyle={{ color: '#8a4b2a', fontSize: 24 }}
             />
           </Card>
         </Col>
@@ -590,7 +590,7 @@ const UsersPage = () => {
               title="Team Leaders"
               value={stats.teamLeader}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: '#1890ff', fontSize: 24 }}
+              valueStyle={{ color: '#c25100', fontSize: 24 }}
             />
           </Card>
         </Col>
@@ -771,11 +771,11 @@ const UsersPage = () => {
                 Super Admin
               </Option>
               <Option value="Manager">
-                <SafetyCertificateOutlined style={{ color: '#722ed1', marginRight: 8 }} />
+                <SafetyCertificateOutlined style={{ color: '#8a4b2a', marginRight: 8 }} />
                 Manager
               </Option>
               <Option value="Team Leader">
-                <TeamOutlined style={{ color: '#1890ff', marginRight: 8 }} />
+                <TeamOutlined style={{ color: '#c25100', marginRight: 8 }} />
                 Team Leader
               </Option>
               <Option value="Counselor">
@@ -783,7 +783,7 @@ const UsersPage = () => {
                 Counselor
               </Option>
               <Option value="Finance">
-                <DollarOutlined style={{ color: '#13c2c2', marginRight: 8 }} />
+                <DollarOutlined style={{ color: '#4d7c5a', marginRight: 8 }} />
                 Finance
               </Option>
               <Option value="Marketing">
